@@ -1,0 +1,1766 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Megha Yadav · Olist Customer Experience Analysis</title>
+<meta name="claude:search" content="An interactive customer experience dashboard for a Brazilian e-commerce marketplace, built on about 99,000 real public orders. Tabs cover overview KPIs with a period filter, delivery delays vs review scores, cohort retention, state-level delivery, categories and sellers, and recommendations. Navy header, white KPI cards, bar and line charts and sortable tables." />
+<meta name="description" content="Customer experience analysis of 99,000 real Brazilian e-commerce orders (Olist public dataset): delivery delays, review scores, retention, regions, categories and sellers." />
+<meta name="theme-color" content="#11243f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f3f5f8; --card:#fff; --ink:#0f1b2d; --muted:#64748b; --line:#e4e8ef;
+    --blue:#2563eb; --teal:#0e8f86; --coral:#d4564b; --amber:#c98a2b;
+    --good:#15803d; --watch:#b45309; --alert:#b91c1c;
+    --navy:#11243f; --navy2:#1b3a63;
+    --shadow:0 1px 2px rgba(15,27,45,.05),0 4px 14px rgba(15,27,45,.06); --r:13px;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:50px}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  header.hero{background:radial-gradient(circle at 88% -25%,rgba(37,99,235,.30),transparent 42%),linear-gradient(135deg,#0e1f38,#13294b 55%,#1b3a63);color:#fff;padding:20px 0 66px;border-bottom:3px solid var(--blue)}
+  .hero-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .wordmark{background:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25);color:var(--navy);line-height:1.1}
+  .wordmark b{font-family:'Poppins';font-size:20px;font-weight:800;letter-spacing:-.3px}
+  .wordmark b span{color:var(--blue)}
+  .wordmark small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+  .hero-title h1{margin:0;font-size:22px;line-height:1.2}
+  .hero-sub{font-size:12px;opacity:.82;letter-spacing:.4px;text-transform:uppercase;font-weight:600;margin-top:4px}
+  .hero-meta{margin-left:auto;text-align:right}
+  .hero-meta .mlabel{font-size:12px;opacity:.75}
+  .hero-meta .mname{font-family:'Poppins';font-size:19px;font-weight:700;line-height:1.2}
+  .hero-meta .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);padding:5px 11px;border-radius:999px;font-size:11.5px;margin-top:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 4px rgba(124,255,178,.25)}
+  .hero-q{margin-top:16px;font-size:13.5px;opacity:.92;max-width:820px;line-height:1.5}
+  nav.tabs{position:sticky;top:0;z-index:30;background:rgba(243,245,248,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .tabs-in{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1180px;margin:0 auto;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .tab.active{background:var(--navy);color:#fff;border-color:transparent;box-shadow:var(--shadow)}
+  main{margin-top:-44px}
+  section.view{display:none;animation:fade .22s ease}
+  section.view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .filterbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;margin-bottom:13px;font-size:13px}
+  .filterbar .lbl{font-weight:700;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-right:4px}
+  .seg button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:#f3f5f9;border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
+  .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .filterbar select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);background:#fff}
+  .filterbar .note{margin-left:auto;color:var(--muted);font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:13px}
+  .kpi{background:var(--card);border-radius:var(--r);padding:15px 16px 13px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#94a3b8)}
+  .kpi .lab{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.4px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .kpi .ic{width:9px;height:9px;border-radius:50%;background:var(--c,#94a3b8)}
+  .kpi .val{font-family:'Poppins';font-weight:700;font-size:24px;margin-top:8px;line-height:1.05}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:5px}
+  .grid2{display:grid;grid-template-columns:1.25fr .85fr;gap:13px;margin-top:13px}
+  .grid2e{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+  .card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .card h3{margin:0 0 2px;font-size:15px} .card .hint{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+  .chartbox{position:relative;height:290px} .chartbox.sm{height:240px}
+  .topline{background:linear-gradient(120deg,#11243f,#1b3a63);color:#fff;border-radius:var(--r);padding:15px 18px;margin-bottom:13px;box-shadow:var(--shadow)}
+  .topline .tl-head{font-family:'Poppins';font-weight:700;font-size:14px;margin-bottom:6px}
+  .topline p{margin:0;font-size:13px;line-height:1.55;opacity:.92}
+  .topline b{color:#9cc2ff}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:13px}
+  .stat{background:#fff;border-radius:13px;padding:14px 15px;box-shadow:var(--shadow);border:1px solid var(--line);border-top:3px solid var(--c,#94a3b8)}
+  .stat .t{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .stat .p{font-family:'Poppins';font-weight:700;font-size:22px;margin-top:6px;line-height:1.15}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  thead th{position:sticky;top:0;background:#fafbff;text-align:right;padding:11px;font-weight:700;color:var(--muted);font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line);user-select:none}
+  thead th.l,tbody td.l{text-align:left}
+  thead th.sorted{color:var(--blue)}
+  tbody td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:#f8faff}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700}
+  .b-good{background:#e7f8ee;color:var(--good)} .b-watch{background:#fff4e3;color:var(--watch)} .b-alert{background:#fdeaea;color:var(--alert)}
+  .heat td{text-align:center;font-size:12px;padding:7px 6px}
+  .heat td.l{text-align:left}
+  .ins{background:#fff;border-radius:13px;padding:15px 17px;box-shadow:var(--shadow);border:1px solid var(--line);border-left:5px solid var(--c,#94a3b8);margin-bottom:11px}
+  .ins h4{margin:0 0 6px;font-size:14.5px}
+  .ins p,.ins li{font-size:13px;color:#3a4658;line-height:1.55;margin:4px 0}
+  .ins ul{margin:6px 0 0;padding-left:18px}
+  .ins b{color:var(--ink)}
+  .ins .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;background:#eef1f7;color:#475569;margin-right:6px;text-transform:uppercase;letter-spacing:.3px}
+  .legend-row{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:-4px 0 10px}
+  .legend-row i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .foot{margin-top:24px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .foot a{color:var(--muted)}
+  .sr{position:absolute;left:-9999px}
+  @media(max-width:880px){.kpis,.stat-grid{grid-template-columns:repeat(2,1fr)}.grid2,.grid2e{grid-template-columns:1fr}.hero-meta{margin-left:0;text-align:left}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="wordmark"><b>CX<span>·</span>Review</b><small>Brazil marketplace</small></div>
+      <div class="hero-title">
+        <h1>Olist Customer Experience Analysis</h1>
+        <div class="hero-sub">Delivery · Reviews · Retention · Jan 2017 – Aug 2018</div>
+      </div>
+      <div class="hero-meta">
+        <div class="mlabel">Analysis by</div>
+        <div class="mname">Megha Yadav</div>
+        <div class="pill"><span class="dot"></span>Data &amp; Business Analyst</div>
+      </div>
+    </div>
+    <div class="hero-q"><b>Business question:</b> What drives poor customer experience on a multi-seller marketplace, how much does it cost in reviews and repeat purchases, and where should operations act first? Based on 99,092 real, anonymised orders.</div>
+  </div>
+</header>
+
+<nav class="tabs"><div class="tabs-in" id="tabs">
+  <button class="tab active" data-v="overview">Overview</button>
+  <button class="tab" data-v="delivery">Delivery &amp; Reviews</button>
+  <button class="tab" data-v="retention">Retention</button>
+  <button class="tab" data-v="regions">Regions</button>
+  <button class="tab" data-v="sellers">Categories &amp; Sellers</button>
+  <button class="tab" data-v="insights">Insights &amp; Actions</button>
+  <button class="tab" data-v="method">Method &amp; Data</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- OVERVIEW -->
+<section class="view active" id="v-overview">
+  <div class="filterbar">
+    <span class="lbl">Period</span>
+    <span class="seg" id="perSeg">
+      <button data-p="all" class="on">All 20 months</button>
+      <button data-p="2017">2017</button>
+      <button data-p="2018">Jan–Aug 2018</button>
+    </span>
+    <span class="lbl" style="margin-left:8px">From</span><select id="pFrom"></select>
+    <span class="lbl">To</span><select id="pTo"></select>
+    <span class="note" id="perNote"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Orders per month</h3><p class="hint">Valid orders (excludes canceled and unavailable). Volume tripled in 2017, then flattened at about 6,500 a month.</p><div class="chartbox"><canvas id="cOrders"></canvas></div></div>
+    <div class="card"><h3>Review score mix</h3><p class="hint">Share of orders by star rating in the selected period.</p><div class="chartbox"><canvas id="cScore"></canvas></div></div>
+  </div>
+  <div class="grid2e">
+    <div class="card"><h3>Late delivery rate by month</h3><p class="hint">% of delivered orders that arrived after the date promised at checkout. Spikes: Nov 2017 (Black Friday) and Feb–Mar 2018.</p><div class="chartbox sm"><canvas id="cLate"></canvas></div></div>
+    <div class="card"><h3>Average review score by month</h3><p class="hint">Mirrors the late rate: the two worst months for delays are the two worst months for reviews.</p><div class="chartbox sm"><canvas id="cRev"></canvas></div></div>
+  </div>
+</section>
+
+<!-- DELIVERY -->
+<section class="view" id="v-delivery">
+  <div class="topline"><div class="tl-head">Late delivery is the single biggest driver of bad reviews</div>
+  <p id="delTop"></p></div>
+  <div class="stat-grid" id="delStats"></div>
+  <div class="grid2">
+    <div class="card"><h3>Review score by days early or late</h3><p class="hint">Delivered orders grouped by actual delivery date vs the promised date. Scores hold up while the order is early, then fall off a cliff after day 3 late.</p>
+      <div class="legend-row"><span><i style="background:#2563eb"></i>Early / on the day</span><span><i style="background:#d4564b"></i>Late</span></div>
+      <div class="chartbox"><canvas id="cBucket"></canvas></div></div>
+    <div class="card"><h3>Where 1–2 star reviews come from</h3><p class="hint">All 1–2 star reviews by what happened to the order.</p><div class="chartbox"><canvas id="cNeg"></canvas></div></div>
+  </div>
+  <div class="grid2e">
+    <div class="card"><h3>Which leg of the journey runs late?</h3><p class="hint">Median days per stage. Late orders spend about 4x longer with the carrier, and the seller also hands over later.</p>
+      <div class="legend-row"><span><i style="background:#2563eb"></i>On-time orders</span><span><i style="background:#d4564b"></i>Late orders</span></div>
+      <div class="chartbox sm"><canvas id="cLegs"></canvas></div></div>
+    <div class="card"><h3>Promise vs reality</h3><p class="hint">Average days from purchase: what customers were promised vs what they got. Estimates are padded by about 12 days.</p><div class="chartbox sm"><canvas id="cPromise"></canvas></div></div>
+  </div>
+</section>
+
+<!-- RETENTION -->
+<section class="view" id="v-retention">
+  <div class="topline"><div class="tl-head">Almost nobody comes back, whatever their first experience</div><p id="retTop"></p></div>
+  <div class="stat-grid" id="retStats"></div>
+  <div class="grid2e">
+    <div class="card"><h3>180-day repeat rate by first-order review</h3><p class="hint">Customers whose first order was before Mar 2018, so every customer has a full 180-day window. Bars are nearly flat.</p><div class="chartbox sm"><canvas id="cRepScore"></canvas></div></div>
+    <div class="card"><h3>180-day repeat rate: first order late vs on time</h3><p class="hint">A late first order lowers the chance of a second order by about 13% (relative), from an already low base.</p><div class="chartbox sm"><canvas id="cRepLate"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:13px"><h3>Monthly cohort retention</h3><p class="hint">% of each first-purchase cohort who ordered again in month 1 to 6 after their first order. Darker = higher. Every cell is below 1%.</p>
+    <div class="tablewrap"><table class="heat" id="cohortTbl"></table></div></div>
+</section>
+
+<!-- REGIONS -->
+<section class="view" id="v-regions">
+  <div class="topline"><div class="tl-head">Rio de Janeiro and the Northeast get the worst delivery</div><p id="regTop"></p></div>
+  <div class="card"><h3>Late rate by customer state (15 largest)</h3><p class="hint">Bars sorted by order volume, left to right. Rio de Janeiro (RJ) is the outlier: second-largest market with a late rate nearly 3x São Paulo's.</p><div class="chartbox"><canvas id="cState"></canvas></div></div>
+  <div class="card" style="margin-top:13px"><h3>All 27 states</h3><p class="hint">Click a column to sort. Status: late rate under 6% good, 6–10% watch, over 10% act.</p><div class="tablewrap"><table id="stateTbl"></table></div></div>
+</section>
+
+<!-- SELLERS -->
+<section class="view" id="v-sellers">
+  <div class="topline"><div class="tl-head">A small group of sellers creates an outsized share of complaints</div><p id="selTop"></p></div>
+  <div class="stat-grid" id="selStats"></div>
+  <div class="grid2">
+    <div class="card"><h3>Top 20 categories by GMV</h3><p class="hint">Category of the first item in the order. Click a column to sort.</p><div class="tablewrap"><table id="catTbl"></table></div></div>
+    <div class="card"><h3>Sellers by average review</h3><p class="hint">630 sellers with 30+ orders, grouped by their average review score.</p><div class="chartbox"><canvas id="cBands"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:13px"><h3>Watch list: 10 lowest-rated sellers (30+ orders)</h3><p class="hint">Seller IDs shortened. "Missed handover" = shipped to the carrier after the agreed shipping deadline.</p><div class="tablewrap"><table id="worstTbl"></table></div></div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="view" id="v-insights" >
+  <div id="insList"></div>
+</section>
+
+<!-- METHOD -->
+<section class="view" id="v-method">
+  <div class="ins" style="--c:#2563eb"><h4>Data source</h4>
+    <p><b>Brazilian E-Commerce Public Dataset by Olist</b> (Kaggle, licence CC BY-NC-SA 4.0). Real, anonymised orders from the Olist marketplace, which connects small sellers to large Brazilian online stores. 9 linked tables: orders, items, payments, reviews, customers, sellers, products, geolocation, category names.</p>
+    <p>Window used: orders purchased <b>1 Jan 2017 to 31 Aug 2018</b> (20 full months, 99,092 orders). 2016 and Sep–Oct 2018 were excluded because they hold only a few hundred orders.</p></div>
+  <div class="ins" style="--c:#0e8f86"><h4>Definitions</h4><ul>
+    <li><b>GMV</b>: item price + freight, in Brazilian reais (R$), excluding canceled and unavailable orders.</li>
+    <li><b>Late</b>: delivered to the customer after the estimated delivery date shown at checkout (date level).</li>
+    <li><b>Review score</b>: 1–5 stars. Where an order has more than one review, the latest is used. "Negative" = 1 or 2 stars.</li>
+    <li><b>Customer</b>: customer_unique_id (the dataset's person-level ID). <b>Repeat</b> = 2+ valid orders in the window.</li>
+    <li><b>Category / seller of an order</b>: from the order's first item (98.7% of orders have a single seller).</li>
+    <li><b>Missed handover</b>: date handed to carrier later than the seller's shipping limit date.</li></ul></div>
+  <div class="ins" style="--c:#c98a2b"><h4>Tools and workflow</h4><ul>
+    <li><b>SQL (SQLite)</b>: 8 business questions as queries with views and window functions.</li>
+    <li><b>Python (pandas)</b>: cleaning, joins, cohorts, aggregates for this dashboard.</li>
+    <li><b>Dashboard</b>: HTML + Chart.js, single file.</li></ul></div>
+  <div class="ins" style="--c:#d4564b"><h4>Limitations</h4><ul>
+    <li>Correlation, not proof of cause: late orders may also differ in product or region. The gap holds inside each of the 10 largest states (late orders score 1.9–2.7 ★ vs 4.1–4.3 ★ on time), which supports the link.</li>
+    <li>Low repeat rate partly reflects the data: Olist sells through partner stores, so a customer's next purchase may happen on a store Olist does not see.</li>
+    <li>No marketing, traffic or cost data, so profit impact is not estimated.</li>
+    <li>Review text is in Portuguese and was not analysed here.</li></ul></div>
+</section>
+
+<div class="foot">Data: Brazilian E-Commerce Public Dataset by Olist (Kaggle, CC BY-NC-SA 4.0). Real anonymised orders, Jan 2017 – Aug 2018.<br>Independent case study by Megha Yadav, Data &amp; Business Analyst. Not affiliated with Olist.</div>
+</main>
+
+<script>
+const D = {
+ "kpi": {
+  "orders": 99092,
+  "valid_orders": 97910,
+  "gmv": 15688397,
+  "aov": 160.23,
+  "customers": 94707,
+  "delivered": 96203,
+  "late_rate": 6.79,
+  "avg_days": 12.54,
+  "median_days": 10.21,
+  "avg_est_days": 24.28,
+  "avg_score": 4.089,
+  "neg_share": 14.51,
+  "five_share": 57.37,
+  "cancel_rate": 1.19,
+  "early_days": 12.0,
+  "repeat_rate": 3.04,
+  "orders_per_cust": 1.034,
+  "late_or_undelivered_neg_share": 42.7,
+  "late_or_undelivered_order_share": 9.5
+ },
+ "monthly": [
+  {
+   "month": "2017-01",
+   "orders": 787,
+   "gmv": 136943,
+   "aov": 174.0,
+   "late": 2.9,
+   "days": 12.6,
+   "score": 4.2
+  },
+  {
+   "month": "2017-02",
+   "orders": 1718,
+   "gmv": 283562,
+   "aov": 165.1,
+   "late": 3.0,
+   "days": 13.2,
+   "score": 4.2
+  },
+  {
+   "month": "2017-03",
+   "orders": 2617,
+   "gmv": 425618,
+   "aov": 162.6,
+   "late": 4.6,
+   "days": 13.0,
+   "score": 4.19
+  },
+  {
+   "month": "2017-04",
+   "orders": 2377,
+   "gmv": 405849,
+   "aov": 170.7,
+   "late": 6.6,
+   "days": 14.9,
+   "score": 4.14
+  },
+  {
+   "month": "2017-05",
+   "orders": 3640,
+   "gmv": 582711,
+   "aov": 160.1,
+   "late": 3.0,
+   "days": 11.3,
+   "score": 4.24
+  },
+  {
+   "month": "2017-06",
+   "orders": 3205,
+   "gmv": 499652,
+   "aov": 155.9,
+   "late": 3.0,
+   "days": 12.0,
+   "score": 4.22
+  },
+  {
+   "month": "2017-07",
+   "orders": 3946,
+   "gmv": 578754,
+   "aov": 146.7,
+   "late": 2.8,
+   "days": 11.6,
+   "score": 4.26
+  },
+  {
+   "month": "2017-08",
+   "orders": 4272,
+   "gmv": 661986,
+   "aov": 155.0,
+   "late": 2.9,
+   "days": 11.1,
+   "score": 4.31
+  },
+  {
+   "month": "2017-09",
+   "orders": 4227,
+   "gmv": 717103,
+   "aov": 169.6,
+   "late": 4.4,
+   "days": 11.9,
+   "score": 4.27
+  },
+  {
+   "month": "2017-10",
+   "orders": 4547,
+   "gmv": 764861,
+   "aov": 168.2,
+   "late": 4.2,
+   "days": 11.9,
+   "score": 4.2
+  },
+  {
+   "month": "2017-11",
+   "orders": 7423,
+   "gmv": 1173387,
+   "aov": 158.1,
+   "late": 12.4,
+   "days": 15.2,
+   "score": 3.99
+  },
+  {
+   "month": "2017-12",
+   "orders": 5620,
+   "gmv": 862300,
+   "aov": 153.4,
+   "late": 7.5,
+   "days": 15.4,
+   "score": 4.09
+  },
+  {
+   "month": "2018-01",
+   "orders": 7187,
+   "gmv": 1102475,
+   "aov": 153.4,
+   "late": 5.7,
+   "days": 14.1,
+   "score": 4.11
+  },
+  {
+   "month": "2018-02",
+   "orders": 6625,
+   "gmv": 980155,
+   "aov": 147.9,
+   "late": 14.1,
+   "days": 16.9,
+   "score": 3.88
+  },
+  {
+   "month": "2018-03",
+   "orders": 7168,
+   "gmv": 1152785,
+   "aov": 160.8,
+   "late": 19.0,
+   "days": 16.3,
+   "score": 3.81
+  },
+  {
+   "month": "2018-04",
+   "orders": 6919,
+   "gmv": 1156635,
+   "aov": 167.2,
+   "late": 4.5,
+   "days": 11.5,
+   "score": 4.21
+  },
+  {
+   "month": "2018-05",
+   "orders": 6833,
+   "gmv": 1146158,
+   "aov": 167.7,
+   "late": 6.6,
+   "days": 11.4,
+   "score": 4.24
+  },
+  {
+   "month": "2018-06",
+   "orders": 6145,
+   "gmv": 1020606,
+   "aov": 166.1,
+   "late": 1.2,
+   "days": 9.2,
+   "score": 4.31
+  },
+  {
+   "month": "2018-07",
+   "orders": 6233,
+   "gmv": 1039817,
+   "aov": 166.8,
+   "late": 3.4,
+   "days": 9.0,
+   "score": 4.32
+  },
+  {
+   "month": "2018-08",
+   "orders": 6421,
+   "gmv": 997040,
+   "aov": 155.3,
+   "late": 6.2,
+   "days": 7.7,
+   "score": 4.31
+  }
+ ],
+ "score_dist": {
+  "1": 11263,
+  "2": 3119,
+  "3": 8110,
+  "4": 18986,
+  "5": 56852
+ },
+ "lateness_score": [
+  {
+   "bucket": "15+ days early",
+   "orders": 34693,
+   "score": 4.32,
+   "neg": 9.0
+  },
+  {
+   "bucket": "8-14 early",
+   "orders": 36353,
+   "score": 4.31,
+   "neg": 8.8
+  },
+  {
+   "bucket": "1-7 early",
+   "orders": 17335,
+   "score": 4.2,
+   "neg": 10.2
+  },
+  {
+   "bucket": "On the day",
+   "orders": 1291,
+   "score": 4.03,
+   "neg": 12.3
+  },
+  {
+   "bucket": "1-3 late",
+   "orders": 1869,
+   "score": 3.29,
+   "neg": 31.8
+  },
+  {
+   "bucket": "4-7 late",
+   "orders": 1802,
+   "score": 2.1,
+   "neg": 65.6
+  },
+  {
+   "bucket": "8-14 late",
+   "orders": 1478,
+   "score": 1.67,
+   "neg": 78.4
+  },
+  {
+   "bucket": "15+ late",
+   "orders": 1382,
+   "score": 1.72,
+   "neg": 75.5
+  }
+ ],
+ "late_vs_ontime": {
+  "on_time": {
+   "orders": 89672,
+   "score": 4.29,
+   "neg": 9.2,
+   "five": 61.9
+  },
+  "late": {
+   "orders": 6531,
+   "score": 2.27,
+   "neg": 61.0,
+   "five": 16.2
+  }
+ },
+ "undelivered_score": {
+  "orders": 2881,
+  "score": 1.75,
+  "neg": 74.7
+ },
+ "neg_breakdown": {
+  "total": 14382,
+  "late": 3981,
+  "undelivered": 2153,
+  "on_time": 8248
+ },
+ "legs": {
+  "on_time": {
+   "approve": 0.01,
+   "seller": 1.75,
+   "carrier": 6.95,
+   "approve_mean": 0.42,
+   "seller_mean": 2.57,
+   "carrier_mean": 7.99,
+   "seller_missed": 7.5
+  },
+  "late": {
+   "approve": 0.02,
+   "seller": 3.05,
+   "carrier": 26.2,
+   "approve_mean": 0.51,
+   "seller_mean": 5.53,
+   "carrier_mean": 27.9,
+   "seller_missed": 27.7
+  }
+ },
+ "seller_missed_late": {
+  "missed": 21.1,
+  "met": 5.4,
+  "missed_share": 8.9
+ },
+ "states": [
+  {
+   "state": "SP",
+   "orders": 40399,
+   "days": 8.7,
+   "late": 4.5,
+   "score": 4.25,
+   "est": 19.7
+  },
+  {
+   "state": "RJ",
+   "orders": 12310,
+   "days": 15.3,
+   "late": 12.1,
+   "score": 3.97,
+   "est": 26.9
+  },
+  {
+   "state": "MG",
+   "orders": 11319,
+   "days": 12.0,
+   "late": 4.6,
+   "score": 4.19,
+   "est": 25.1
+  },
+  {
+   "state": "RS",
+   "orders": 5327,
+   "days": 15.3,
+   "late": 6.1,
+   "score": 4.19,
+   "est": 29.1
+  },
+  {
+   "state": "PR",
+   "orders": 4903,
+   "days": 12.0,
+   "late": 4.1,
+   "score": 4.24,
+   "est": 25.1
+  },
+  {
+   "state": "SC",
+   "orders": 3537,
+   "days": 14.9,
+   "late": 8.2,
+   "score": 4.13,
+   "est": 26.3
+  },
+  {
+   "state": "BA",
+   "orders": 3253,
+   "days": 19.3,
+   "late": 12.2,
+   "score": 3.93,
+   "est": 30.0
+  },
+  {
+   "state": "DF",
+   "orders": 2074,
+   "days": 12.9,
+   "late": 5.7,
+   "score": 4.13,
+   "est": 24.8
+  },
+  {
+   "state": "ES",
+   "orders": 1992,
+   "days": 15.8,
+   "late": 10.7,
+   "score": 4.08,
+   "est": 26.2
+  },
+  {
+   "state": "GO",
+   "orders": 1950,
+   "days": 15.6,
+   "late": 6.6,
+   "score": 4.1,
+   "est": 27.6
+  },
+  {
+   "state": "PE",
+   "orders": 1587,
+   "days": 18.4,
+   "late": 9.6,
+   "score": 4.08,
+   "est": 31.6
+  },
+  {
+   "state": "CE",
+   "orders": 1273,
+   "days": 21.2,
+   "late": 13.8,
+   "score": 3.94,
+   "est": 31.8
+  },
+  {
+   "state": "PA",
+   "orders": 942,
+   "days": 23.8,
+   "late": 11.3,
+   "score": 3.91,
+   "est": 37.7
+  },
+  {
+   "state": "MT",
+   "orders": 885,
+   "days": 18.1,
+   "late": 6.0,
+   "score": 4.14,
+   "est": 32.3
+  },
+  {
+   "state": "MA",
+   "orders": 713,
+   "days": 21.5,
+   "late": 17.5,
+   "score": 3.83,
+   "est": 30.9
+  },
+  {
+   "state": "MS",
+   "orders": 701,
+   "days": 15.6,
+   "late": 9.7,
+   "score": 4.16,
+   "est": 26.6
+  },
+  {
+   "state": "PB",
+   "orders": 516,
+   "days": 20.4,
+   "late": 10.5,
+   "score": 4.07,
+   "est": 33.6
+  },
+  {
+   "state": "PI",
+   "orders": 475,
+   "days": 19.4,
+   "late": 13.9,
+   "score": 3.99,
+   "est": 30.6
+  },
+  {
+   "state": "RN",
+   "orders": 470,
+   "days": 19.2,
+   "late": 9.4,
+   "score": 4.14,
+   "est": 32.6
+  },
+  {
+   "state": "AL",
+   "orders": 396,
+   "days": 24.5,
+   "late": 21.5,
+   "score": 3.85,
+   "est": 33.1
+  },
+  {
+   "state": "SE",
+   "orders": 332,
+   "days": 21.4,
+   "late": 15.4,
+   "score": 3.9,
+   "est": 31.2
+  },
+  {
+   "state": "TO",
+   "orders": 274,
+   "days": 17.7,
+   "late": 9.9,
+   "score": 4.15,
+   "est": 29.7
+  },
+  {
+   "state": "RO",
+   "orders": 243,
+   "days": 19.4,
+   "late": 2.9,
+   "score": 4.17,
+   "est": 39.4
+  },
+  {
+   "state": "AM",
+   "orders": 145,
+   "days": 26.4,
+   "late": 2.8,
+   "score": 4.24,
+   "est": 45.9
+  },
+  {
+   "state": "AC",
+   "orders": 80,
+   "days": 21.0,
+   "late": 3.8,
+   "score": 4.09,
+   "est": 41.7
+  },
+  {
+   "state": "AP",
+   "orders": 67,
+   "days": 27.2,
+   "late": 3.0,
+   "score": 4.24,
+   "est": 46.9
+  },
+  {
+   "state": "RR",
+   "orders": 40,
+   "days": 29.9,
+   "late": 12.5,
+   "score": 3.9,
+   "est": 46.1
+  }
+ ],
+ "categories": [
+  {
+   "cat": "health beauty",
+   "orders": 8718,
+   "gmv": 1431203,
+   "score": 4.2,
+   "neg": 12.1,
+   "late": 7.5,
+   "days": 12.1
+  },
+  {
+   "cat": "watches gifts",
+   "orders": 5576,
+   "gmv": 1292347,
+   "score": 4.08,
+   "neg": 14.7,
+   "late": 7.4,
+   "days": 12.8
+  },
+  {
+   "cat": "bed bath table",
+   "orders": 9288,
+   "gmv": 1238025,
+   "score": 3.99,
+   "neg": 16.2,
+   "late": 7.5,
+   "days": 13.0
+  },
+  {
+   "cat": "sports leisure",
+   "orders": 7617,
+   "gmv": 1147418,
+   "score": 4.19,
+   "neg": 12.4,
+   "late": 6.6,
+   "days": 12.2
+  },
+  {
+   "cat": "computers accessories",
+   "orders": 6607,
+   "gmv": 1047436,
+   "score": 4.04,
+   "neg": 15.5,
+   "late": 6.4,
+   "days": 13.2
+  },
+  {
+   "cat": "furniture decor",
+   "orders": 6281,
+   "gmv": 897486,
+   "score": 4.04,
+   "neg": 15.9,
+   "late": 7.2,
+   "days": 13.1
+  },
+  {
+   "cat": "housewares",
+   "orders": 5783,
+   "gmv": 773702,
+   "score": 4.17,
+   "neg": 12.4,
+   "late": 5.4,
+   "days": 11.1
+  },
+  {
+   "cat": "cool stuff",
+   "orders": 3580,
+   "gmv": 704070,
+   "score": 4.19,
+   "neg": 11.8,
+   "late": 5.9,
+   "days": 12.4
+  },
+  {
+   "cat": "auto",
+   "orders": 3846,
+   "gmv": 676861,
+   "score": 4.11,
+   "neg": 13.8,
+   "late": 7.3,
+   "days": 12.3
+  },
+  {
+   "cat": "garden tools",
+   "orders": 3464,
+   "gmv": 578366,
+   "score": 4.16,
+   "neg": 12.7,
+   "late": 6.6,
+   "days": 13.7
+  },
+  {
+   "cat": "toys",
+   "orders": 3808,
+   "gmv": 552460,
+   "score": 4.21,
+   "neg": 12.0,
+   "late": 6.4,
+   "days": 11.7
+  },
+  {
+   "cat": "baby",
+   "orders": 2813,
+   "gmv": 476278,
+   "score": 4.07,
+   "neg": 15.0,
+   "late": 8.2,
+   "days": 12.7
+  },
+  {
+   "cat": "perfumery",
+   "orders": 3107,
+   "gmv": 445955,
+   "score": 4.22,
+   "neg": 12.9,
+   "late": 6.6,
+   "days": 11.9
+  },
+  {
+   "cat": "telephony",
+   "orders": 4158,
+   "gmv": 393155,
+   "score": 4.01,
+   "neg": 15.1,
+   "late": 7.2,
+   "days": 13.0
+  },
+  {
+   "cat": "office furniture",
+   "orders": 1258,
+   "gmv": 339354,
+   "score": 3.63,
+   "neg": 22.2,
+   "late": 8.1,
+   "days": 20.6
+  },
+  {
+   "cat": "stationery",
+   "orders": 2282,
+   "gmv": 276670,
+   "score": 4.27,
+   "neg": 10.8,
+   "late": 6.6,
+   "days": 12.8
+  },
+  {
+   "cat": "pet shop",
+   "orders": 1696,
+   "gmv": 252838,
+   "score": 4.25,
+   "neg": 11.2,
+   "late": 5.1,
+   "days": 11.4
+  },
+  {
+   "cat": "computers",
+   "orders": 180,
+   "gmv": 231394,
+   "score": 4.19,
+   "neg": 12.2,
+   "late": 5.7,
+   "days": 13.9
+  },
+  {
+   "cat": "unknown",
+   "orders": 1400,
+   "gmv": 206187,
+   "score": 3.95,
+   "neg": 18.6,
+   "late": 7.1,
+   "days": 12.7
+  },
+  {
+   "cat": "musical instruments",
+   "orders": 616,
+   "gmv": 205952,
+   "score": 4.22,
+   "neg": 11.9,
+   "late": 7.6,
+   "days": 13.1
+  }
+ ],
+ "seller_count": 3062,
+ "sellers_30plus": 630,
+ "seller_score_bands": [
+  {
+   "band": "<3.0",
+   "sellers": 2
+  },
+  {
+   "band": "3.0-3.5",
+   "sellers": 23
+  },
+  {
+   "band": "3.5-4.0",
+   "sellers": 152
+  },
+  {
+   "band": "4.0-4.5",
+   "sellers": 399
+  },
+  {
+   "band": "4.5-5.0",
+   "sellers": 54
+  }
+ ],
+ "seller_concentration": {
+  "sellers": 3062,
+  "top1pct": 27.9,
+  "top5pct": 56.3,
+  "top10pct": 71.1,
+  "top5pct_orders": 51.3
+ },
+ "worst_sellers": [
+  {
+   "seller": "S-1ca707",
+   "state": "SP",
+   "orders": 115,
+   "score": 2.33,
+   "late": 16.7,
+   "missed": 50.9
+  },
+  {
+   "seller": "S-2eb702",
+   "state": "SP",
+   "orders": 200,
+   "score": 2.68,
+   "late": 11.4,
+   "missed": 32.4
+  },
+  {
+   "seller": "S-54965b",
+   "state": "PR",
+   "orders": 77,
+   "score": 3.03,
+   "late": 30.6,
+   "missed": 54.2
+  },
+  {
+   "seller": "S-a49928",
+   "state": "SP",
+   "orders": 96,
+   "score": 3.04,
+   "late": 22.3,
+   "missed": 56.4
+  },
+  {
+   "seller": "S-dc8798",
+   "state": "SP",
+   "orders": 39,
+   "score": 3.05,
+   "late": 6.1,
+   "missed": 30.3
+  },
+  {
+   "seller": "S-972d0f",
+   "state": "SC",
+   "orders": 78,
+   "score": 3.11,
+   "late": 11.8,
+   "missed": 34.2
+  },
+  {
+   "seller": "S-2a1348",
+   "state": "MG",
+   "orders": 52,
+   "score": 3.12,
+   "late": 27.1,
+   "missed": 41.7
+  },
+  {
+   "seller": "S-ad7815",
+   "state": "SP",
+   "orders": 41,
+   "score": 3.12,
+   "late": 34.3,
+   "missed": 51.4
+  },
+  {
+   "seller": "S-602044",
+   "state": "SP",
+   "orders": 48,
+   "score": 3.15,
+   "late": 17.4,
+   "missed": 0.0
+  },
+  {
+   "seller": "S-bbad7e",
+   "state": "SP",
+   "orders": 67,
+   "score": 3.23,
+   "late": 16.7,
+   "missed": 37.9
+  }
+ ],
+ "retention": {
+  "r90": 2.51,
+  "r180": 3.17,
+  "ever": 3.04,
+  "median_gap": 28.0
+ },
+ "repeat_by_score": [
+  {
+   "score": 1,
+   "customers": 6171,
+   "r180": 3.22
+  },
+  {
+   "score": 2,
+   "customers": 1837,
+   "r180": 2.99
+  },
+  {
+   "score": 3,
+   "customers": 4865,
+   "r180": 3.35
+  },
+  {
+   "score": 4,
+   "customers": 11095,
+   "r180": 2.78
+  },
+  {
+   "score": 5,
+   "customers": 31915,
+   "r180": 3.28
+  }
+ ],
+ "repeat_by_late": {
+  "on_time": {
+   "customers": 51559,
+   "r180": 3.19
+  },
+  "late": {
+   "customers": 3671,
+   "r180": 2.78
+  }
+ },
+ "cohorts": [
+  {
+   "cohort": "2017-01",
+   "size": 753,
+   "m": [
+    0.4,
+    0.27,
+    0.13,
+    0.4,
+    0.13,
+    0.4
+   ]
+  },
+  {
+   "cohort": "2017-02",
+   "size": 1690,
+   "m": [
+    0.24,
+    0.3,
+    0.12,
+    0.41,
+    0.12,
+    0.24
+   ]
+  },
+  {
+   "cohort": "2017-03",
+   "size": 2571,
+   "m": [
+    0.51,
+    0.35,
+    0.39,
+    0.35,
+    0.16,
+    0.16
+   ]
+  },
+  {
+   "cohort": "2017-04",
+   "size": 2326,
+   "m": [
+    0.6,
+    0.21,
+    0.17,
+    0.3,
+    0.26,
+    0.34
+   ]
+  },
+  {
+   "cohort": "2017-05",
+   "size": 3541,
+   "m": [
+    0.48,
+    0.48,
+    0.4,
+    0.31,
+    0.34,
+    0.42
+   ]
+  },
+  {
+   "cohort": "2017-06",
+   "size": 3102,
+   "m": [
+    0.45,
+    0.35,
+    0.39,
+    0.26,
+    0.39,
+    0.35
+   ]
+  },
+  {
+   "cohort": "2017-07",
+   "size": 3823,
+   "m": [
+    0.52,
+    0.34,
+    0.24,
+    0.29,
+    0.21,
+    0.31
+   ]
+  },
+  {
+   "cohort": "2017-08",
+   "size": 4130,
+   "m": [
+    0.68,
+    0.34,
+    0.27,
+    0.36,
+    0.53,
+    0.29
+   ]
+  },
+  {
+   "cohort": "2017-09",
+   "size": 4076,
+   "m": [
+    0.69,
+    0.54,
+    0.29,
+    0.44,
+    0.22,
+    0.22
+   ]
+  },
+  {
+   "cohort": "2017-10",
+   "size": 4392,
+   "m": [
+    0.71,
+    0.25,
+    0.09,
+    0.23,
+    0.2,
+    0.2
+   ]
+  },
+  {
+   "cohort": "2017-11",
+   "size": 7191,
+   "m": [
+    0.56,
+    0.39,
+    0.17,
+    0.19,
+    0.18,
+    0.11
+   ]
+  },
+  {
+   "cohort": "2017-12",
+   "size": 5439,
+   "m": [
+    0.22,
+    0.28,
+    0.35,
+    0.26,
+    0.2,
+    0.17
+   ]
+  },
+  {
+   "cohort": "2018-01",
+   "size": 6952,
+   "m": [
+    0.33,
+    0.36,
+    0.29,
+    0.29,
+    0.16,
+    0.17
+   ]
+  },
+  {
+   "cohort": "2018-02",
+   "size": 6357,
+   "m": [
+    0.36,
+    0.39,
+    0.3,
+    0.27,
+    0.22,
+    0.2
+   ]
+  },
+  {
+   "cohort": "2018-03",
+   "size": 6932,
+   "m": [
+    0.4,
+    0.3,
+    0.29,
+    0.13,
+    0.12,
+    0.0
+   ]
+  },
+  {
+   "cohort": "2018-04",
+   "size": 6698,
+   "m": [
+    0.58,
+    0.31,
+    0.24,
+    0.13,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cohort": "2018-05",
+   "size": 6588,
+   "m": [
+    0.52,
+    0.26,
+    0.2,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cohort": "2018-06",
+   "size": 5921,
+   "m": [
+    0.42,
+    0.27,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cohort": "2018-07",
+   "size": 6016,
+   "m": [
+    0.52,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  },
+  {
+   "cohort": "2018-08",
+   "size": 6209,
+   "m": [
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ]
+  }
+ ],
+ "payments": {
+  "credit_card": 75390,
+  "boleto": 19479,
+  "voucher": 3734,
+  "debit_card": 1513
+ },
+ "avg_installments": 3.51,
+ "comment_share": 40.9,
+ "multi_seller_orders": 1.3,
+ "bottom_decile_sellers": {
+  "sellers": 63,
+  "order_share": 6.3,
+  "neg_share": 12.6,
+  "avg_score": 3.5,
+  "late": 11.4,
+  "missed": 22.4
+ },
+ "whatif": {
+  "base_delivered": 4.156,
+  "no_late": 4.293,
+  "half_late": 4.225
+ },
+ "monthly_counts": [
+  {
+   "month": "2017-01",
+   "orders": 787.0,
+   "gmv": 136943.46,
+   "rev_n": 790.0,
+   "rev_sum": 3209.0,
+   "neg_n": 123.0,
+   "dl_n": 750.0,
+   "late_n": 22.0,
+   "days_sum": 9485.28
+  },
+  {
+   "month": "2017-02",
+   "orders": 1718.0,
+   "gmv": 283561.69,
+   "rev_n": 1768.0,
+   "rev_sum": 7101.0,
+   "neg_n": 286.0,
+   "dl_n": 1653.0,
+   "late_n": 49.0,
+   "days_sum": 21768.07
+  },
+  {
+   "month": "2017-03",
+   "orders": 2617.0,
+   "gmv": 425617.96,
+   "rev_n": 2661.0,
+   "rev_sum": 10841.0,
+   "neg_n": 377.0,
+   "dl_n": 2546.0,
+   "late_n": 116.0,
+   "days_sum": 32973.72
+  },
+  {
+   "month": "2017-04",
+   "orders": 2377.0,
+   "gmv": 405848.61,
+   "rev_n": 2387.0,
+   "rev_sum": 9653.0,
+   "neg_n": 369.0,
+   "dl_n": 2303.0,
+   "late_n": 151.0,
+   "days_sum": 34355.95
+  },
+  {
+   "month": "2017-05",
+   "orders": 3640.0,
+   "gmv": 582710.83,
+   "rev_n": 3666.0,
+   "rev_sum": 15178.0,
+   "neg_n": 468.0,
+   "dl_n": 3545.0,
+   "late_n": 106.0,
+   "days_sum": 40137.78
+  },
+  {
+   "month": "2017-06",
+   "orders": 3205.0,
+   "gmv": 499652.24,
+   "rev_n": 3218.0,
+   "rev_sum": 13345.0,
+   "neg_n": 410.0,
+   "dl_n": 3135.0,
+   "late_n": 95.0,
+   "days_sum": 37656.28
+  },
+  {
+   "month": "2017-07",
+   "orders": 3946.0,
+   "gmv": 578753.73,
+   "rev_n": 3990.0,
+   "rev_sum": 16664.0,
+   "neg_n": 487.0,
+   "dl_n": 3872.0,
+   "late_n": 108.0,
+   "days_sum": 44887.06
+  },
+  {
+   "month": "2017-08",
+   "orders": 4272.0,
+   "gmv": 661986.28,
+   "rev_n": 4298.0,
+   "rev_sum": 18218.0,
+   "neg_n": 488.0,
+   "dl_n": 4193.0,
+   "late_n": 122.0,
+   "days_sum": 46739.89
+  },
+  {
+   "month": "2017-09",
+   "orders": 4227.0,
+   "gmv": 717102.72,
+   "rev_n": 4251.0,
+   "rev_sum": 17804.0,
+   "neg_n": 529.0,
+   "dl_n": 4150.0,
+   "late_n": 182.0,
+   "days_sum": 49181.68
+  },
+  {
+   "month": "2017-10",
+   "orders": 4547.0,
+   "gmv": 764861.15,
+   "rev_n": 4593.0,
+   "rev_sum": 18939.0,
+   "neg_n": 608.0,
+   "dl_n": 4478.0,
+   "late_n": 187.0,
+   "days_sum": 53094.3
+  },
+  {
+   "month": "2017-11",
+   "orders": 7423.0,
+   "gmv": 1173387.01,
+   "rev_n": 7480.0,
+   "rev_sum": 29252.0,
+   "neg_n": 1404.0,
+   "dl_n": 7288.0,
+   "late_n": 904.0,
+   "days_sum": 110494.33
+  },
+  {
+   "month": "2017-12",
+   "orders": 5620.0,
+   "gmv": 862299.69,
+   "rev_n": 5612.0,
+   "rev_sum": 22548.0,
+   "neg_n": 920.0,
+   "dl_n": 5513.0,
+   "late_n": 411.0,
+   "days_sum": 84872.19
+  },
+  {
+   "month": "2018-01",
+   "orders": 7187.0,
+   "gmv": 1102475.27,
+   "rev_n": 7201.0,
+   "rev_sum": 29100.0,
+   "neg_n": 1117.0,
+   "dl_n": 7069.0,
+   "late_n": 403.0,
+   "days_sum": 99535.5
+  },
+  {
+   "month": "2018-02",
+   "orders": 6625.0,
+   "gmv": 980154.6,
+   "rev_n": 6672.0,
+   "rev_sum": 25525.0,
+   "neg_n": 1394.0,
+   "dl_n": 6555.0,
+   "late_n": 926.0,
+   "days_sum": 111075.38
+  },
+  {
+   "month": "2018-03",
+   "orders": 7168.0,
+   "gmv": 1152785.45,
+   "rev_n": 7148.0,
+   "rev_sum": 26826.0,
+   "neg_n": 1629.0,
+   "dl_n": 7003.0,
+   "late_n": 1328.0,
+   "days_sum": 114158.78
+  },
+  {
+   "month": "2018-04",
+   "orders": 6919.0,
+   "gmv": 1156634.92,
+   "rev_n": 6883.0,
+   "rev_sum": 28648.0,
+   "neg_n": 894.0,
+   "dl_n": 6798.0,
+   "late_n": 306.0,
+   "days_sum": 78171.84
+  },
+  {
+   "month": "2018-05",
+   "orders": 6833.0,
+   "gmv": 1146158.06,
+   "rev_n": 6839.0,
+   "rev_sum": 28684.0,
+   "neg_n": 814.0,
+   "dl_n": 6749.0,
+   "late_n": 443.0,
+   "days_sum": 77067.03
+  },
+  {
+   "month": "2018-06",
+   "orders": 6145.0,
+   "gmv": 1020606.1,
+   "rev_n": 6141.0,
+   "rev_sum": 26268.0,
+   "neg_n": 662.0,
+   "dl_n": 6096.0,
+   "late_n": 71.0,
+   "days_sum": 56322.26
+  },
+  {
+   "month": "2018-07",
+   "orders": 6233.0,
+   "gmv": 1039816.84,
+   "rev_n": 6247.0,
+   "rev_sum": 26631.0,
+   "neg_n": 694.0,
+   "dl_n": 6156.0,
+   "late_n": 208.0,
+   "days_sum": 55149.36
+  },
+  {
+   "month": "2018-08",
+   "orders": 6421.0,
+   "gmv": 997040.03,
+   "rev_n": 6485.0,
+   "rev_sum": 27601.0,
+   "neg_n": 709.0,
+   "dl_n": 6351.0,
+   "late_n": 393.0,
+   "days_sum": 49110.88
+  }
+ ]
+};
+const $ = s => document.querySelector(s);
+const fmt = (n,d=0) => Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const brl = n => n>=1e6 ? 'R$ '+(n/1e6).toFixed(2)+'M' : n>=1e4 ? 'R$ '+Math.round(n/1e3)+'K' : 'R$ '+fmt(n);
+const C = {blue:'#2563eb',teal:'#0e8f86',amber:'#c98a2b',coral:'#d4564b',grid:'#eef1f6',muted:'#64748b',navy:'#11243f'};
+Chart.defaults.font.family = "'Inter',system-ui,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = C.muted;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#0f1b2d'; Chart.defaults.plugins.tooltip.padding = 10; Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.interaction = {mode:'index',intersect:false};
+const axis = (extra={}) => ({grid:{color:C.grid,drawTicks:false},border:{display:false},ticks:{padding:6},...extra});
+const charts = {};
+function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id),cfg); return charts[id]; }
+const bar = (o={}) => ({borderRadius:4,borderSkipped:'start',maxBarThickness:38,...o});
+const monName = m => { const [y,mm]=m.split('-'); return ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+mm-1]+' '+y.slice(2); };
+const K = D.kpi;
+
+/* tabs */
+const drawn = {};
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+t.dataset.v));
+  if(!drawn[t.dataset.v]){ drawn[t.dataset.v]=1; (R[t.dataset.v]||(()=>{}))(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* sortable table */
+function table(el, cols, rows, sortKey, desc=true){
+  let key = sortKey, dsc = desc;
+  function draw(){
+    const rs = [...rows].sort((a,b)=>{ const x=a[key],y=b[key]; return (typeof x==='string'? x.localeCompare(y) : x-y) * (dsc?-1:1); });
+    el.innerHTML = '<thead><tr>'+cols.map(c=>`<th class="${c.l?'l':''} ${c.k===key?'sorted':''}" data-k="${c.k}">${c.h}${c.k===key?(dsc?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+
+      rs.map(r=>'<tr>'+cols.map(c=>`<td class="${c.l?'l':''}">${c.f?c.f(r[c.k],r):r[c.k]}</td>`).join('')+'</tr>').join('')+'</tbody>';
+    el.querySelectorAll('th').forEach(th=>th.onclick=()=>{ if(key===th.dataset.k) dsc=!dsc; else {key=th.dataset.k; dsc=true;} draw(); });
+  }
+  draw();
+}
+const lateBadge = v => v<6?`<span class="badge b-good">✓ ${v}%</span>`: v<=10?`<span class="badge b-watch">! ${v}%</span>`:`<span class="badge b-alert">▲ ${v}%</span>`;
+const scoreBadge = v => v>=4.2?`<span class="badge b-good">✓ ${v.toFixed(2)}</span>`: v>=4.0?`<span class="badge b-watch">! ${v.toFixed(2)}</span>`:`<span class="badge b-alert">▼ ${v.toFixed(2)}</span>`;
+
+/* ---------- OVERVIEW ---------- */
+const MC = D.monthly_counts, months = MC.map(m=>m.month);
+const pFrom = $('#pFrom'), pTo = $('#pTo');
+months.forEach(m=>{ pFrom.add(new Option(monName(m),m)); pTo.add(new Option(monName(m),m)); });
+pFrom.value = months[0]; pTo.value = months.at(-1);
+document.querySelectorAll('#perSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#perSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  const p=b.dataset.p; pFrom.value = p==='2018'?'2018-01':months[0]; pTo.value = p==='2017'?'2017-12':months.at(-1); overview();
+});
+[pFrom,pTo].forEach(s=>s.onchange=()=>{ if(pFrom.value>pTo.value) (s===pFrom?pTo:pFrom).value=s.value; document.querySelectorAll('#perSeg button').forEach(x=>x.classList.remove('on')); overview(); });
+
+function overview(){
+  const sel = MC.filter(m=>m.month>=pFrom.value && m.month<=pTo.value);
+  const all = D.monthly.filter(m=>m.month>=pFrom.value && m.month<=pTo.value);
+  const s = k => sel.reduce((a,m)=>a+m[k],0);
+  const orders=s('orders'), gmv=s('gmv'), late=s('late_n')/s('dl_n')*100, score=s('rev_sum')/s('rev_n'), neg=s('neg_n')/s('rev_n')*100, days=s('days_sum')/s('dl_n');
+  $('#perNote').textContent = `${sel.length} month${sel.length>1?'s':''} selected`;
+  const isAll = sel.length===MC.length;
+  const tiles = [
+    ['Orders',fmt(orders),'valid orders, '+monName(sel[0].month)+' – '+monName(sel.at(-1).month),C.blue],
+    ['GMV',brl(gmv),'item price + freight, R$',C.blue],
+    ['Average order value','R$ '+fmt(gmv/orders,2),'GMV ÷ orders',C.blue],
+    ['Avg delivery time',fmt(days,1)+' days','purchase to doorstep',C.teal],
+    ['Late delivery rate',fmt(late,1)+'%','arrived after promised date',C.coral],
+    ['Avg review score',score.toFixed(2)+' ★','out of 5',C.amber],
+    ['1–2 star reviews',fmt(neg,1)+'%','share of reviewed orders',C.coral],
+    ['Repeat customers', isAll? K.repeat_rate+'%' : '—', isAll? fmt(K.customers)+' customers, 2+ orders' : 'shown for full period only',C.teal]
+  ];
+  $('#kpis').innerHTML = tiles.map(t=>`<div class="kpi" style="--c:${t[3]}"><div class="lab"><span class="ic"></span>${t[0]}</div><div class="val">${t[1]}</div><div class="sub">${t[2]}</div></div>`).join('');
+  const labels = sel.map(m=>monName(m.month));
+  mk('cOrders',{type:'bar',data:{labels,datasets:[{label:'Orders',data:sel.map(m=>m.orders),backgroundColor:C.blue,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true})},plugins:{tooltip:{callbacks:{label:c=>' '+fmt(c.raw)+' orders · GMV '+brl(sel[c.dataIndex].gmv)}}}}});
+  mk('cLate',{type:'line',data:{labels,datasets:[{label:'Late %',data:all.map(m=>m.late),borderColor:C.coral,backgroundColor:'rgba(212,86,75,.08)',fill:true,borderWidth:2,pointRadius:3,pointHoverRadius:6,tension:.3}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,ticks:{callback:v=>v+'%'}})},plugins:{tooltip:{callbacks:{label:c=>' Late: '+c.raw+'%'}}}}});
+  mk('cRev',{type:'line',data:{labels,datasets:[{label:'Avg review',data:all.map(m=>m.score),borderColor:C.amber,backgroundColor:'rgba(201,138,43,.08)',fill:true,borderWidth:2,pointRadius:3,pointHoverRadius:6,tension:.3}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({min:3.6,max:4.5,ticks:{callback:v=>v.toFixed(1)+'★'}})},plugins:{tooltip:{callbacks:{label:c=>' Avg review: '+c.raw.toFixed(2)+' ★'}}}}});
+  // score mix: full-period distribution scaled is not available by month, so use full-period when all, else approximate negative share
+  const dist = D.score_dist, tot = Object.values(dist).reduce((a,b)=>a+b,0);
+  mk('cScore',{type:'bar',data:{labels:['1★','2★','3★','4★','5★'],datasets:[{data:[1,2,3,4,5].map(k=>+(dist[k]/tot*100).toFixed(1)),backgroundColor:[C.coral,C.coral,'#94a3b8',C.blue,C.blue],...bar({maxBarThickness:46})}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,ticks:{callback:v=>v+'%'}})},plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+'% of reviews ('+fmt(dist[c.dataIndex+1])+')'}}}}});
+  document.querySelector('#v-overview .grid2 .card:nth-child(2) .hint').textContent = 'Share of all '+fmt(tot)+' reviewed orders by star rating (full 20 months). 57% are 5 stars, but 1 in 7 is 1–2 stars.';
+}
+
+/* ---------- RENDERERS for other tabs ---------- */
+const R = {};
+R.delivery = () => {
+  const lo=D.late_vs_ontime, nb=D.neg_breakdown;
+  $('#delTop').innerHTML = `Only <b>${K.late_rate}%</b> of delivered orders arrive late, but late and undelivered orders together produce <b>${K.late_or_undelivered_neg_share}%</b> of all 1–2 star reviews while being just <b>${K.late_or_undelivered_order_share}%</b> of orders. A late order averages <b>${lo.late.score} ★</b> against <b>${lo.on_time.score} ★</b> when on time.`;
+  $('#delStats').innerHTML = [
+    ['Review when on time',lo.on_time.score+' ★',`${lo.on_time.neg}% are 1–2 stars · ${fmt(lo.on_time.orders)} orders`,C.blue],
+    ['Review when late',lo.late.score+' ★',`${lo.late.neg}% are 1–2 stars · ${fmt(lo.late.orders)} orders`,C.coral],
+    ['Seller missed handover',D.seller_missed_late.missed+'% late',`vs ${D.seller_missed_late.met}% when seller ships on time (${D.seller_missed_late.missed_share}% of orders)`,C.amber],
+    ['Arrive early (median)',K.early_days+' days',`promised ${K.avg_est_days.toFixed(1)} days on average, took ${K.avg_days.toFixed(1)}`,C.teal]
+  ].map(s=>`<div class="stat" style="--c:${s[3]}"><div class="t">${s[0]}</div><div class="p">${s[1]}</div><div class="d">${s[2]}</div></div>`).join('');
+  const b=D.lateness_score;
+  mk('cBucket',{type:'bar',data:{labels:b.map(x=>x.bucket),datasets:[{label:'Avg review',data:b.map(x=>x.score),backgroundColor:b.map(x=>x.bucket.includes('late')?C.coral:C.blue),...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false},ticks:{maxRotation:40,minRotation:0}}),y:axis({min:1,max:5,ticks:{callback:v=>v+'★'}})},
+      plugins:{tooltip:{callbacks:{label:c=>[' Avg review: '+c.raw+' ★',' 1–2 star: '+b[c.dataIndex].neg+'%',' Orders: '+fmt(b[c.dataIndex].orders)]}}}}});
+  mk('cNeg',{type:'bar',data:{labels:['Delivered on time','Delivered late','Not delivered'],datasets:[{data:[nb.on_time,nb.late,nb.undelivered],backgroundColor:[C.blue,C.coral,C.amber],...bar({maxBarThickness:30})}]},
+    options:{indexAxis:'y',maintainAspectRatio:false,scales:{y:axis({grid:{display:false}}),x:axis({beginAtZero:true})},
+      plugins:{tooltip:{callbacks:{label:c=>' '+fmt(c.raw)+' reviews ('+(c.raw/nb.total*100).toFixed(1)+'% of all 1–2 star)'}}}}});
+  const L=D.legs;
+  mk('cLegs',{type:'bar',data:{labels:['Payment approval','Seller handling','Carrier transit'],datasets:[
+    {label:'On-time orders',data:[L.on_time.approve,L.on_time.seller,L.on_time.carrier],backgroundColor:C.blue,...bar()},
+    {label:'Late orders',data:[L.late.approve,L.late.seller,L.late.carrier],backgroundColor:C.coral,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,ticks:{callback:v=>v+'d'}})},
+      plugins:{tooltip:{callbacks:{label:c=>' '+c.dataset.label+': '+c.raw.toFixed(1)+' days (median)'}}}}});
+  mk('cPromise',{type:'bar',data:{labels:['Promised at checkout','Actual delivery'],datasets:[{data:[K.avg_est_days,K.avg_days],backgroundColor:['#94a3b8',C.teal],...bar({maxBarThickness:60})}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,ticks:{callback:v=>v+'d'}})},plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+' days on average'}}}}});
+};
+R.retention = () => {
+  const rt=D.retention, rl=D.repeat_by_late;
+  $('#retTop').innerHTML = `Only <b>${K.repeat_rate}%</b> of ${fmt(K.customers)} customers placed a second order in 20 months, and only <b>${rt.r90}%</b> within 90 days. First-order review score barely changes that (all between 2.8% and 3.4%), so poor experience is <b>not</b> the main reason customers don't return. The bigger retention lever is giving customers a reason to come back at all.`;
+  $('#retStats').innerHTML = [
+    ['Repeat customers',K.repeat_rate+'%','2+ orders in the full window',C.teal],
+    ['Orders per customer',K.orders_per_cust.toFixed(2),'20-month average',C.blue],
+    ['Repeat within 180 days',rt.r180+'%','first orders before Mar 2018',C.teal],
+    ['Median days to 2nd order',rt.median_gap,'for customers who return',C.amber]
+  ].map(s=>`<div class="stat" style="--c:${s[3]}"><div class="t">${s[0]}</div><div class="p">${s[1]}</div><div class="d">${s[2]}</div></div>`).join('');
+  const rs=D.repeat_by_score;
+  mk('cRepScore',{type:'bar',data:{labels:rs.map(x=>x.score+'★ first order'),datasets:[{data:rs.map(x=>x.r180),backgroundColor:C.teal,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,max:5,ticks:{callback:v=>v+'%'}})},plugins:{tooltip:{callbacks:{label:c=>' Repeat in 180d: '+c.raw+'% ('+fmt(rs[c.dataIndex].customers)+' customers)'}}}}});
+  mk('cRepLate',{type:'bar',data:{labels:['First order on time','First order late'],datasets:[{data:[rl.on_time.r180,rl.late.r180],backgroundColor:[C.blue,C.coral],...bar({maxBarThickness:60})}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,max:5,ticks:{callback:v=>v+'%'}})},plugins:{tooltip:{callbacks:{label:c=>' Repeat in 180d: '+c.raw+'% ('+fmt([rl.on_time,rl.late][c.dataIndex].customers)+' customers)'}}}}});
+  const coh=D.cohorts.filter(c=>c.cohort<='2018-02');
+  const shade=v=>`rgba(14,143,134,${Math.min(1,v/0.9)*0.85+0.05})`;
+  $('#cohortTbl').innerHTML='<thead><tr><th class="l">Cohort</th><th>Customers</th>'+[1,2,3,4,5,6].map(i=>`<th style="text-align:center">M+${i}</th>`).join('')+'</tr></thead><tbody>'+
+    coh.map(c=>`<tr><td class="l"><b>${monName(c.cohort)}</b></td><td style="text-align:right">${fmt(c.size)}</td>`+c.m.map(v=>`<td style="background:${shade(v)};color:${v>0.5?'#fff':'#0f1b2d'}" title="${v}% of ${monName(c.cohort)} cohort ordered again">${v.toFixed(2)}%</td>`).join('')+'</tr>').join('')+'</tbody>';
+};
+R.regions = () => {
+  const st=D.states, sp=st.find(s=>s.state==='SP'), rj=st.find(s=>s.state==='RJ');
+  const ne=['AL','MA','SE','PI','CE','BA','PE','PB','RN'].map(k=>st.find(s=>s.state===k));
+  const neO=ne.reduce((a,s)=>a+s.orders,0), neL=ne.reduce((a,s)=>a+s.late*s.orders,0)/neO;
+  $('#regTop').innerHTML = `About 60% of sellers (and 71% of items sold) are in São Paulo state. Customers there get orders in <b>${sp.days} days</b> with <b>${sp.late}%</b> late. Rio de Janeiro waits <b>${rj.days} days</b> with <b>${rj.late}%</b> late, and the 9 Northeast states average <b>${neL.toFixed(1)}%</b> late (up to 21.5% in Alagoas). Review scores fall in the same order.`;
+  const top=st.slice(0,15);
+  mk('cState',{type:'bar',data:{labels:top.map(s=>s.state),datasets:[{label:'Late %',data:top.map(s=>s.late),backgroundColor:top.map(s=>s.late>10?C.coral:C.blue),...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true,ticks:{callback:v=>v+'%'}})},
+      plugins:{tooltip:{callbacks:{label:c=>{const s=top[c.dataIndex];return [' Late: '+s.late+'%',' Avg delivery: '+s.days+' days',' Avg review: '+s.score+' ★',' Orders: '+fmt(s.orders)];}}}}}});
+  table($('#stateTbl'),[{k:'state',h:'State',l:1,f:v=>'<b>'+v+'</b>'},{k:'orders',h:'Delivered orders',f:v=>fmt(v)},{k:'est',h:'Promised days',f:v=>v.toFixed(1)},{k:'days',h:'Actual days',f:v=>v.toFixed(1)},{k:'late',h:'Late rate',f:lateBadge},{k:'score',h:'Avg review',f:scoreBadge}],st,'orders');
+};
+R.sellers = () => {
+  const bd=D.bottom_decile_sellers;
+  const cs=[...D.categories].filter(c=>c.cat!=='unknown').sort((a,b)=>a.score-b.score), catMin=cs[0], catMax=cs.at(-1);
+  $('#selTop').innerHTML = `The bottom 10% of established sellers (${bd.sellers} of ${D.sellers_30plus} with 30+ orders) handle <b>${bd.order_share}%</b> of orders but generate <b>${bd.neg_share}%</b> of all 1–2 star reviews. They average <b>${bd.avg_score} ★</b>, ship late to the carrier on <b>${bd.missed}%</b> of orders and deliver late <b>${bd.late}%</b> of the time. Most large categories sit close together (${catMin.score.toFixed(2)} to ${catMax.score.toFixed(2)} ★ across the top 20, with ${catMin.cat} the clear outlier).`;
+  $('#selStats').innerHTML = [
+    ['Active sellers',fmt(D.seller_count),D.sellers_30plus+' with 30+ orders',C.blue],
+    ['Bottom-10% sellers',bd.order_share+'% of orders','but '+bd.neg_share+'% of 1–2 star reviews',C.coral],
+    ['Their missed handovers',bd.missed+'%','vs '+D.seller_missed_late.missed_share+'% platform average',C.amber],
+    ['Lowest-rated top category',catMin.score.toFixed(2)+' ★',catMin.cat+': '+catMin.neg+'% are 1–2 stars',C.teal]
+  ].map(s=>`<div class="stat" style="--c:${s[3]}"><div class="t">${s[0]}</div><div class="p">${s[1]}</div><div class="d">${s[2]}</div></div>`).join('');
+  table($('#catTbl'),[{k:'cat',h:'Category',l:1,f:v=>'<b>'+v+'</b>'},{k:'orders',h:'Orders',f:v=>fmt(v)},{k:'gmv',h:'GMV',f:v=>brl(v)},{k:'late',h:'Late',f:lateBadge},{k:'score',h:'Review',f:scoreBadge},{k:'neg',h:'1–2★',f:v=>v+'%'}],D.categories,'gmv');
+  const bands=D.seller_score_bands;
+  mk('cBands',{type:'bar',data:{labels:bands.map(b=>b.band+'★'),datasets:[{data:bands.map(b=>b.sellers),backgroundColor:bands.map(b=>parseFloat(b.band.replace('<',''))<3.6?C.coral:C.blue),...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false}}),y:axis({beginAtZero:true})},plugins:{tooltip:{callbacks:{label:c=>' '+c.raw+' sellers'}}}}});
+  table($('#worstTbl'),[{k:'seller',h:'Seller',l:1,f:v=>'<b>'+v+'</b>'},{k:'state',h:'State'},{k:'orders',h:'Orders'},{k:'score',h:'Avg review',f:scoreBadge},{k:'late',h:'Late delivery',f:lateBadge},{k:'missed',h:'Missed handover',f:v=>v+'%'}],D.worst_sellers,'score',false);
+};
+R.insights = () => {
+  const lo=D.late_vs_ontime, w=D.whatif, bd=D.bottom_decile_sellers, rj=D.states.find(s=>s.state==='RJ');
+  const items = [
+    ['#d4564b','Finding 1 · Delivery','Late delivery is the main cause of bad reviews',`Late orders score <b>${lo.late.score} ★</b> vs <b>${lo.on_time.score} ★</b>. Late plus undelivered orders are ${K.late_or_undelivered_order_share}% of orders but <b>${K.late_or_undelivered_neg_share}%</b> of 1–2 star reviews. The drop starts once an order is 1–3 days late (3.29 ★) and is severe from day 4 (2.10 ★).`],
+    ['#c98a2b','Finding 2 · Sellers','Seller handover is the controllable part of lateness',`Carrier transit explains most of the extra time, but when a seller misses the shipping deadline the order is late <b>${D.seller_missed_late.missed}%</b> of the time vs ${D.seller_missed_late.met}%. The bottom 10% of sellers create <b>${bd.neg_share}%</b> of negative reviews from ${bd.order_share}% of orders.`],
+    ['#2563eb','Finding 3 · Regions','Rio de Janeiro and the Northeast carry most delivery risk',`RJ is the second-largest market (${fmt(rj.orders)} orders) with a <b>${rj.late}%</b> late rate vs 4.5% in São Paulo. Northeast states run 9–21% late, most above 10%.`],
+    ['#0e8f86','Finding 4 · Retention','Retention is a structural problem, not an experience problem',`Only <b>${K.repeat_rate}%</b> of customers buy twice. A 5★ first order leads to a repeat as rarely as a 1★ one (3.3% vs 3.2%). A late first order cuts repeat by about 13% (relative). Fixing delivery protects reviews, but growing repeat purchases needs a separate plan.`],
+    ['#64748b','Finding 5 · Promise','Delivery promises are very cautious',`Customers are promised ${K.avg_est_days.toFixed(1)} days on average and receive orders in ${K.avg_days.toFixed(1)}. Median order arrives <b>${K.early_days} days early</b>. Arriving early adds little to the review (4.32 ★ at 15+ days early vs 4.20 ★ at 1–7 days early), so a tighter, accurate promise could lift conversion without hurting satisfaction, as long as late orders don't rise.`]
+  ];
+  const recs = `<div class="ins" style="--c:#11243f"><h4>Recommendations, in priority order</h4><ul>
+    <li><b>1. Seller SLA programme.</b> Track missed-handover rate weekly per seller. Warn at 15%, reduce search visibility at 25%. Start with the ${bd.sellers} bottom-decile sellers. <i>KPI: missed handover ${D.seller_missed_late.missed_share}% → under 5%.</i></li>
+    <li><b>2. Late-order rescue.</b> When tracking shows an order will miss its date, message the customer before the date passes, with a small voucher for 4+ days late. <i>KPI: avg review of late orders ${lo.late.score} → 3.0 ★.</i></li>
+    <li><b>3. Carrier review for RJ and the Northeast.</b> Compare carrier lanes into RJ, BA, CE, MA and AL, and test a second carrier or a regional hub. <i>KPI: RJ late rate ${rj.late}% → under 8%.</i></li>
+    <li><b>4. Peak-season capacity plan.</b> Late rate tripled in Nov 2017 and hit 19% in Mar 2018. Add carrier capacity and pad promises only for peak weeks. <i>KPI: no month above 8% late.</i></li>
+    <li><b>5. Separate retention plan.</b> Post-purchase emails, category cross-sell and a second-order voucher, tested with an A/B holdout, because delivery fixes alone won't move a 3% repeat rate.</li></ul></div>
+    <div class="ins" style="--c:#15803d"><h4>Estimated impact</h4><p>If late orders scored like on-time orders, the average review of delivered orders would rise from <b>${w.base_delivered.toFixed(2)} ★ to ${w.no_late.toFixed(2)} ★</b>. Halving the late rate (${K.late_rate}% → ${(K.late_rate/2).toFixed(1)}%) gets to about <b>${w.half_late.toFixed(2)} ★</b> and removes roughly ${fmt(Math.round(D.neg_breakdown.late/2))} negative reviews over 20 months. <span style="color:#64748b">Simple what-if from observed averages; not a causal estimate.</span></p></div>`;
+  $('#insList').innerHTML = items.map(i=>`<div class="ins" style="--c:${i[0]}"><span class="tag">${i[1]}</span><h4 style="display:inline">${i[2]}</h4><p>${i[3]}</p></div>`).join('') + recs;
+};
+overview(); drawn.overview=1;
+</script>
+</body>
+</html>
