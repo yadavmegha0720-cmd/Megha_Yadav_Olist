@@ -1,0 +1,2233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Megha Yadav · Patient Appointment No-Show Analysis</title>
+<meta name="claude:search" content="An interactive healthcare operations dashboard on 110,521 real public clinic appointments from Vitória, Brazil. Tabs cover overview KPIs with a date filter and capacity lost, booking lead time and SMS reminder effect, patient profile, neighbourhoods, repeat no-showers with a points-based risk score calculator, recommendations, and method. Navy header, white KPI cards, bar and line charts and sortable tables." />
+<meta name="description" content="Patient appointment no-show analysis of 110,521 real public clinic appointments (Vitória, Brazil): lead time, SMS reminders, patient profile, neighbourhoods, repeat no-showers and a risk score." />
+<meta name="theme-color" content="#11243f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#f3f5f8; --card:#fff; --ink:#0f1b2d; --muted:#64748b; --line:#e4e8ef;
+    --blue:#2563eb; --teal:#0e8f86; --coral:#d4564b; --amber:#c98a2b;
+    --good:#15803d; --watch:#b45309; --alert:#b91c1c;
+    --navy:#11243f; --navy2:#1b3a63;
+    --shadow:0 1px 2px rgba(15,27,45,.05),0 4px 14px rgba(15,27,45,.06); --r:13px;
+  }
+  *{box-sizing:border-box} html,body{margin:0}
+  body{font-family:'Inter',system-ui,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;padding-bottom:50px}
+  h1,h2,h3,h4{font-family:'Poppins',sans-serif}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 16px}
+  header.hero{background:radial-gradient(circle at 88% -25%,rgba(37,99,235,.30),transparent 42%),linear-gradient(135deg,#0e1f38,#13294b 55%,#1b3a63);color:#fff;padding:20px 0 66px;border-bottom:3px solid var(--blue)}
+  .hero-top{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+  .wordmark{background:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 4px 16px rgba(0,0,0,.25);color:var(--navy);line-height:1.1}
+  .wordmark b{font-family:'Poppins';font-size:20px;font-weight:800;letter-spacing:-.3px}
+  .wordmark b span{color:var(--blue)}
+  .wordmark small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+  .hero-title h1{margin:0;font-size:22px;line-height:1.2}
+  .hero-sub{font-size:12px;opacity:.82;letter-spacing:.4px;text-transform:uppercase;font-weight:600;margin-top:4px}
+  .hero-meta{margin-left:auto;text-align:right}
+  .hero-meta .mlabel{font-size:12px;opacity:.75}
+  .hero-meta .mname{font-family:'Poppins';font-size:19px;font-weight:700;line-height:1.2}
+  .hero-meta .pill{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);padding:5px 11px;border-radius:999px;font-size:11.5px;margin-top:6px}
+  .dot{width:8px;height:8px;border-radius:50%;background:#7CFFB2;box-shadow:0 0 0 4px rgba(124,255,178,.25)}
+  .hero-q{margin-top:16px;font-size:13.5px;opacity:.92;max-width:820px;line-height:1.5}
+  nav.tabs{position:sticky;top:0;z-index:30;background:rgba(243,245,248,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+  .tabs-in{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1180px;margin:0 auto;scrollbar-width:none}
+  .tabs-in::-webkit-scrollbar{display:none}
+  .tab{white-space:nowrap;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:999px;cursor:pointer;font-family:inherit}
+  .tab.active{background:var(--navy);color:#fff;border-color:transparent;box-shadow:var(--shadow)}
+  main{margin-top:-44px}
+  section.view{display:none;animation:fade .22s ease}
+  section.view.active{display:block}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .filterbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;margin-bottom:13px;font-size:13px}
+  .filterbar .lbl{font-weight:700;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;margin-right:4px}
+  .seg button{font:inherit;font-size:12.5px;font-weight:600;color:var(--ink);background:#f3f5f9;border:1px solid var(--line);border-radius:9px;padding:7px 11px;cursor:pointer}
+  .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .filterbar select{font:inherit;font-size:12.5px;border:1px solid var(--line);border-radius:8px;padding:6px 8px;color:var(--ink);background:#fff}
+  .filterbar .note{margin-left:auto;color:var(--muted);font-size:12px}
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:13px}
+  .kpi{background:var(--card);border-radius:var(--r);padding:15px 16px 13px;box-shadow:var(--shadow);border:1px solid var(--line);position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--c,#94a3b8)}
+  .kpi .lab{font-size:10.5px;color:var(--muted);font-weight:700;letter-spacing:.4px;text-transform:uppercase;display:flex;align-items:center;gap:7px}
+  .kpi .ic{width:9px;height:9px;border-radius:50%;background:var(--c,#94a3b8)}
+  .kpi .val{font-family:'Poppins';font-weight:700;font-size:24px;margin-top:8px;line-height:1.05}
+  .kpi .sub{font-size:11px;color:var(--muted);margin-top:5px}
+  .grid2{display:grid;grid-template-columns:1.25fr .85fr;gap:13px;margin-top:13px}
+  .grid2e{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:13px}
+  .card{background:var(--card);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);border:1px solid var(--line)}
+  .card h3{margin:0 0 2px;font-size:15px} .card .hint{font-size:12px;color:var(--muted);margin:0 0 12px;line-height:1.45}
+  .chartbox{position:relative;height:290px} .chartbox.sm{height:240px}
+  .topline{background:linear-gradient(120deg,#11243f,#1b3a63);color:#fff;border-radius:var(--r);padding:15px 18px;margin-bottom:13px;box-shadow:var(--shadow)}
+  .topline .tl-head{font-family:'Poppins';font-weight:700;font-size:14px;margin-bottom:6px}
+  .topline p{margin:0;font-size:13px;line-height:1.55;opacity:.92}
+  .topline b{color:#9cc2ff}
+  .stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:13px}
+  .stat{background:#fff;border-radius:13px;padding:14px 15px;box-shadow:var(--shadow);border:1px solid var(--line);border-top:3px solid var(--c,#94a3b8)}
+  .stat .t{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+  .stat .p{font-family:'Poppins';font-weight:700;font-size:22px;margin-top:6px;line-height:1.15}
+  .stat .d{font-size:11.5px;color:var(--muted);margin-top:4px;line-height:1.4}
+  .tablewrap{overflow-x:auto;border-radius:var(--r);border:1px solid var(--line);background:#fff;box-shadow:var(--shadow)}
+  table{border-collapse:collapse;width:100%;font-size:12.5px}
+  thead th{position:sticky;top:0;background:#fafbff;text-align:right;padding:11px;font-weight:700;color:var(--muted);font-size:10.5px;letter-spacing:.3px;text-transform:uppercase;cursor:pointer;white-space:nowrap;border-bottom:1px solid var(--line);user-select:none}
+  thead th.l,tbody td.l{text-align:left}
+  thead th.sorted{color:var(--blue)}
+  tbody td{padding:9px 11px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+  tbody tr:hover{background:#f8faff}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:700}
+  .b-good{background:#e7f8ee;color:var(--good)} .b-watch{background:#fff4e3;color:var(--watch)} .b-alert{background:#fdeaea;color:var(--alert)}
+  .heat td{text-align:center;font-size:12px;padding:7px 6px}
+  .heat td.l{text-align:left}
+  .ins{background:#fff;border-radius:13px;padding:15px 17px;box-shadow:var(--shadow);border:1px solid var(--line);border-left:5px solid var(--c,#94a3b8);margin-bottom:11px}
+  .ins h4{margin:0 0 6px;font-size:14.5px}
+  .ins p,.ins li{font-size:13px;color:#3a4658;line-height:1.55;margin:4px 0}
+  .ins ul{margin:6px 0 0;padding-left:18px}
+  .ins b{color:var(--ink)}
+  .ins .tag{display:inline-block;font-size:10px;font-weight:700;padding:2px 8px;border-radius:6px;background:#eef1f7;color:#475569;margin-right:6px;text-transform:uppercase;letter-spacing:.3px}
+  .legend-row{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:-4px 0 10px}
+  .legend-row i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .foot{margin-top:24px;text-align:center;font-size:11.5px;color:var(--muted);line-height:1.6}
+  .foot a{color:var(--muted)}
+  .sr{position:absolute;left:-9999px}
+  @media(max-width:880px){.kpis,.stat-grid{grid-template-columns:repeat(2,1fr)}.grid2,.grid2e{grid-template-columns:1fr}.hero-meta{margin-left:0;text-align:left}}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-top">
+      <div class="wordmark"><b>Clinic<span>·</span>Access</b><small>Public primary care</small></div>
+      <div class="hero-title">
+        <h1>Patient Appointment No-Show Analysis</h1>
+        <div class="hero-sub">Booking · Reminders · Patients · Capacity · Apr – Jun 2016</div>
+      </div>
+      <div class="hero-meta">
+        <div class="mlabel">Analysis by</div>
+        <div class="mname">Megha Yadav</div>
+        <div class="pill"><span class="dot"></span>Data &amp; Business Analyst</div>
+      </div>
+    </div>
+    <div class="hero-q"><b>Business question:</b> Why do 1 in 5 patients miss their clinic appointment, how much capacity does it cost, do SMS reminders help, and which patients should the clinic contact first? Based on 110,521 real, anonymised appointments from public clinics in Vitória, Brazil.</div>
+  </div>
+</header>
+
+<nav class="tabs"><div class="tabs-in" id="tabs">
+  <button class="tab active" data-v="overview">Overview</button>
+  <button class="tab" data-v="lead">Lead Time &amp; SMS</button>
+  <button class="tab" data-v="patients">Patients</button>
+  <button class="tab" data-v="neigh">Neighbourhoods</button>
+  <button class="tab" data-v="risk">Repeat Misses &amp; Risk Score</button>
+  <button class="tab" data-v="insights">Insights &amp; Actions</button>
+  <button class="tab" data-v="method">Method &amp; Data</button>
+</div></nav>
+
+<main class="wrap">
+
+<!-- OVERVIEW -->
+<section class="view active" id="v-overview">
+  <div class="filterbar">
+    <span class="lbl">Period</span>
+    <span class="seg" id="perSeg">
+      <button data-p="all" class="on">All 6 weeks</button>
+      <button data-p="may">May only</button>
+      <button data-p="june">June only</button>
+    </span>
+    <span class="lbl" style="margin-left:8px">From</span><select id="pFrom"></select>
+    <span class="lbl">To</span><select id="pTo"></select>
+    <span class="lbl" style="margin-left:8px">Minutes per slot</span><select id="slotMin"><option>10</option><option selected>15</option><option>20</option><option>30</option></select>
+    <span class="note" id="perNote"></span>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Appointments and no-show rate by clinic day</h3><p class="hint">Bars: booked appointments. Line: % not attended. The rate stays between 17% and 24% every day, so this is a steady, structural loss.</p><div class="chartbox"><canvas id="cDaily"></canvas></div></div>
+    <div class="card"><h3>Where the lost slots come from</h3><p class="hint">All no-shows in the 6 weeks by booking lead time. Same-day bookings are 35% of appointments but only 8% of lost slots.</p><div class="chartbox"><canvas id="cLost"></canvas></div></div>
+  </div>
+  <div class="grid2e">
+    <div class="card"><h3>No-show rate by weekday</h3><p class="hint">Little difference between days (19–21%). Staffing or weekday scheduling is not the lever.</p><div class="chartbox sm"><canvas id="cWeek"></canvas></div></div>
+    <div class="card"><h3>What a no-show costs the clinic</h3><p class="hint">Capacity lost in the selected period, using the minutes-per-slot setting above (an assumption: the data has no visit length).</p><div id="capBox" class="stat-grid" style="grid-template-columns:1fr 1fr;margin:0"></div></div>
+  </div>
+</section>
+
+<!-- LEAD + SMS -->
+<section class="view" id="v-lead">
+  <div class="topline"><div class="tl-head">The longer the wait, the more patients miss, and SMS helps once you compare fairly</div><p id="leadTop"></p></div>
+  <div class="stat-grid" id="leadStats"></div>
+  <div class="grid2">
+    <div class="card"><h3>No-show rate by booking lead time</h3><p class="hint">Days between booking and visit. Hover for volumes. The jump happens as soon as a visit is not same-day.</p><div class="chartbox"><canvas id="cLead"></canvas></div></div>
+    <div class="card"><h3>SMS: the misleading comparison</h3><p class="hint">All appointments. SMS patients seem to miss more, but SMS only goes to bookings made 3+ days ahead (average lead time shown on hover).</p><div class="chartbox"><canvas id="cSmsNaive"></canvas></div></div>
+  </div>
+  <div class="card" style="margin-top:13px"><h3>SMS: the fair comparison, same lead time</h3><p class="hint">Bookings made 3+ days ahead, split by lead-time band. Within every band, patients who got an SMS miss less.</p>
+    <div class="legend-row"><span><i style="background:#d4564b"></i>No SMS</span><span><i style="background:#0e8f86"></i>SMS sent</span></div>
+    <div class="chartbox"><canvas id="cSmsFair"></canvas></div></div>
+  <div class="card" style="margin-top:13px"><h3>The SMS gap: bookings that got no reminder</h3><p class="hint">If bookings without an SMS had the SMS group's no-show rate in the same band. Observational estimate; an A/B test should confirm it.</p><div class="tablewrap"><table id="smsTbl"></table></div></div>
+</section>
+
+<!-- PATIENTS -->
+<section class="view" id="v-patients">
+  <div class="topline"><div class="tl-head">Young patients and welfare-enrolled families miss most; chronic conditions don't matter once age is controlled</div><p id="patTop"></p></div>
+  <div class="grid2e">
+    <div class="card"><h3>No-show rate by age</h3><p class="hint">Peaks in the teenage years and falls steadily after 45.</p><div class="chartbox sm"><canvas id="cAge"></canvas></div></div>
+    <div class="card"><h3>Patient factors: with vs without</h3><p class="hint">No-show rate for patients with each flag vs without it, all ages.</p>
+      <div class="legend-row"><span><i style="background:#2563eb"></i>With the flag</span><span><i style="background:#cbd5e1"></i>Without</span></div>
+      <div class="chartbox sm"><canvas id="cFactors"></canvas></div></div>
+  </div>
+  <div class="grid2e">
+    <div class="card"><h3>Chronic conditions, within the same age band</h3><p class="hint">Hypertension or diabetes vs neither, adults only. The overall "chronic patients attend more" gap disappears: it was age.</p>
+      <div class="legend-row"><span><i style="background:#c98a2b"></i>Hypertension or diabetes</span><span><i style="background:#94a3b8"></i>Neither</span></div>
+      <div class="chartbox sm"><canvas id="cChronic"></canvas></div></div>
+    <div class="card"><h3>Welfare enrolment, within the same age band</h3><p class="hint">Bolsa Família patients vs others. Higher at every age, which suggests access barriers (transport, work, childcare).</p>
+      <div class="legend-row"><span><i style="background:#d4564b"></i>Welfare enrolled</span><span><i style="background:#94a3b8"></i>Not enrolled</span></div>
+      <div class="chartbox sm"><canvas id="cWelfare"></canvas></div></div>
+  </div>
+</section>
+
+<!-- NEIGHBOURHOODS -->
+<section class="view" id="v-neigh">
+  <div class="topline"><div class="tl-head">Some neighbourhoods miss far more often, but lead time is the bigger lever</div><p id="nbTop"></p></div>
+  <div class="card"><h3>15 highest no-show rates (neighbourhoods with 500+ appointments)</h3><p class="hint">The dashed line is the city average. Hover for volume and lost slots.</p><div class="chartbox"><canvas id="cNeigh"></canvas></div></div>
+  <div class="card" style="margin-top:13px"><h3>All neighbourhoods</h3>
+    <div class="filterbar" style="box-shadow:none;margin:6px 0 10px;padding:8px 10px"><span class="lbl">Minimum appointments</span><span class="seg" id="nbSeg"><button data-n="50">50+</button><button data-n="500" class="on">500+</button><button data-n="2000">2,000+</button></span><span class="note" id="nbNote"></span></div>
+    <p class="hint">Click a column to sort. Status: under 19% good, 19–23% watch, over 23% act.</p><div class="tablewrap"><table id="nbTbl"></table></div></div>
+</section>
+
+<!-- RISK -->
+<section class="view" id="v-risk">
+  <div class="topline"><div class="tl-head">5% of patients cause 35% of no-shows, and a 4-factor score finds the riskiest bookings</div><p id="riskTop"></p></div>
+  <div class="stat-grid" id="riskStats"></div>
+  <div class="grid2e">
+    <div class="card"><h3>No-show rate by attendance history</h3><p class="hint">Based on the patient's visits on earlier days in the 6-week window.</p><div class="chartbox sm"><canvas id="cHist"></canvas></div></div>
+    <div class="card"><h3>Patients vs no-shows</h3><p class="hint">Share of patients and share of all no-shows, by how many appointments each patient missed.</p>
+      <div class="legend-row"><span><i style="background:#94a3b8"></i>% of patients</span><span><i style="background:#d4564b"></i>% of no-shows</span></div>
+      <div class="chartbox sm"><canvas id="cConc"></canvas></div></div>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>Risk tiers on the 2 test weeks</h3><p class="hint">Score trained on 29 Apr – 20 May, tested on 24 May – 8 Jun. Bars: no-show rate. Hover for share of bookings and of no-shows.</p><div class="chartbox"><canvas id="cTier"></canvas></div></div>
+    <div class="card"><h3>Score a booking</h3><p class="hint">How the front desk would use it: add up the points.</p>
+      <div id="calc"></div></div>
+  </div>
+  <div class="card" style="margin-top:13px"><h3>The points table</h3><p class="hint">Logistic regression on four facts known before the visit, rounded to points (1 point = 0.1 on the log-odds scale). SMS is left out because it is a clinic action, not a patient trait.</p><div class="tablewrap"><table id="ptsTbl"></table></div></div>
+</section>
+
+<!-- INSIGHTS -->
+<section class="view" id="v-insights">
+  <div class="topline"><div class="tl-head">Executive summary</div><p id="exec"></p></div>
+  <div id="insList"></div>
+  <div class="card" style="margin-top:13px"><h3>Recommendations, in priority order</h3><p class="hint">Each with an owner and a KPI to track.</p><div class="tablewrap"><table id="recTbl"></table></div></div>
+</section>
+
+<!-- METHOD -->
+<section class="view" id="v-method">
+  <div class="ins" style="--c:#2563eb"><h4>Data source</h4>
+    <p><b>Medical Appointment No Shows</b>, published on Kaggle (joniarroba/noshowappointments, CC BY-NC-SA 4.0). Real, anonymised primary-care appointments from the public health network of Vitória, Espírito Santo, Brazil. One row per appointment: booking and visit dates, age, gender, neighbourhood, Bolsa Família enrolment, hypertension, diabetes, alcoholism, disability, SMS sent, and attendance.</p>
+    <p>Window: visits from <b>29 Apr to 8 Jun 2016</b> (27 clinic days). Bookings go back to Nov 2015.</p></div>
+  <div class="ins" style="--c:#0e8f86"><h4>Cleaning and checks</h4><ul id="dqList"></ul></div>
+  <div class="ins" style="--c:#0e8f86"><h4>Definitions</h4><ul>
+    <li><b>No-show</b>: source column "No-show" = Yes (the patient did <b>not</b> attend).</li>
+    <li><b>Lead time</b>: visit date minus booking date, in days. 0 = booked the same day.</li>
+    <li><b>Slots lost</b> = no-shows. <b>Clinician hours</b> = slots × minutes per slot (assumption, adjustable on the Overview tab).</li>
+    <li><b>History</b>: the patient's visits on earlier days in the window. Same-day visits are not counted as history.</li>
+    <li><b>Repeat no-shower</b>: patient with 2+ no-shows in the window.</li></ul></div>
+  <div class="ins" style="--c:#c98a2b"><h4>Tools and workflow</h4><ul>
+    <li><b>SQL (SQLite)</b>: cleaning views, lead and age bands, patient history with a window function, Q1–Q7 queries.</li>
+    <li><b>Python (pandas, numpy)</b>: analysis, logistic regression for the risk score, time-based validation.</li>
+    <li><b>Cross-check</b>: the Python script runs the SQL views on the same raw file and compares <span id="ccN"></span> numbers. All match.</li>
+    <li><b>Dashboard</b>: HTML + Chart.js, single file.</li></ul></div>
+  <div class="card" style="margin-bottom:11px"><h3>SQL vs Python cross-check</h3><div class="tablewrap"><table id="ccTbl"></table></div></div>
+  <div class="ins" style="--c:#d4564b"><h4>Limitations</h4><ul>
+    <li>Observational data: SMS was not assigned at random, so its effect is an estimate. Patients without an SMS may differ (for example, no phone on record).</li>
+    <li>Only 6 weeks of visits from one city in 2016. Patient history is short; seasonal effects can't be seen.</li>
+    <li>No clinic, specialty, doctor, time of day, cost or distance data.</li>
+    <li>Same-day bookings may include walk-ins already at the clinic, which partly explains their very low rate.</li></ul></div>
+</section>
+
+<div class="foot">Data: Medical Appointment No Shows (Kaggle, CC BY-NC-SA 4.0). Real anonymised appointments, Vitória, Brazil, Apr – Jun 2016.<br>Independent case study by Megha Yadav, Data &amp; Business Analyst. Not affiliated with the dataset publisher or the Vitória health secretariat.</div>
+</main>
+
+<script>
+const D = {
+ "dq": {
+  "rows_raw": 110527,
+  "duplicate_appointment_ids": 0,
+  "patients_raw": 62299,
+  "negative_lead_rows": 5,
+  "negative_age_rows": 1,
+  "age_over_100": 7,
+  "age_zero": 3539,
+  "handicap_2plus": 199,
+  "saturday_appts": 39,
+  "same_patient_same_day_extra": 8719,
+  "patient_id_scientific_notation": 5,
+  "nulls": 0,
+  "neighbourhoods": 81,
+  "sched_min": "2015-11-10",
+  "appt_min": "2016-04-29",
+  "appt_max": "2016-06-08",
+  "rows_clean": 110521
+ },
+ "kpi": {
+  "appointments": 110521,
+  "patients": 62298,
+  "no_shows": 22314,
+  "rate": 20.19,
+  "clinic_days": 27,
+  "appts_per_day": 4093,
+  "no_shows_per_day": 826,
+  "same_day_pct": 34.9,
+  "sms_pct": 32.1,
+  "median_lead": 4.0,
+  "mean_lead": 10.2,
+  "multi_visit_patients_pct": 39.1,
+  "slot_minutes": 15,
+  "hours_lost": 5578,
+  "clinicians_idle_per_day": 25.8
+ },
+ "daily": [
+  {
+   "date": "2016-04-29",
+   "n": 3235,
+   "no_shows": 633,
+   "rate": 19.6
+  },
+  {
+   "date": "2016-05-02",
+   "n": 4376,
+   "no_shows": 861,
+   "rate": 19.7
+  },
+  {
+   "date": "2016-05-03",
+   "n": 4255,
+   "no_shows": 830,
+   "rate": 19.5
+  },
+  {
+   "date": "2016-05-04",
+   "n": 4167,
+   "no_shows": 972,
+   "rate": 23.3
+  },
+  {
+   "date": "2016-05-05",
+   "n": 4272,
+   "no_shows": 806,
+   "rate": 18.9
+  },
+  {
+   "date": "2016-05-06",
+   "n": 3879,
+   "no_shows": 795,
+   "rate": 20.5
+  },
+  {
+   "date": "2016-05-09",
+   "n": 4519,
+   "no_shows": 1018,
+   "rate": 22.5
+  },
+  {
+   "date": "2016-05-10",
+   "n": 4308,
+   "no_shows": 992,
+   "rate": 23.0
+  },
+  {
+   "date": "2016-05-11",
+   "n": 4474,
+   "no_shows": 885,
+   "rate": 19.8
+  },
+  {
+   "date": "2016-05-12",
+   "n": 4394,
+   "no_shows": 837,
+   "rate": 19.0
+  },
+  {
+   "date": "2016-05-13",
+   "n": 3987,
+   "no_shows": 905,
+   "rate": 22.7
+  },
+  {
+   "date": "2016-05-14",
+   "n": 39,
+   "no_shows": 9,
+   "rate": 23.1
+  },
+  {
+   "date": "2016-05-16",
+   "n": 4613,
+   "no_shows": 1049,
+   "rate": 22.7
+  },
+  {
+   "date": "2016-05-17",
+   "n": 4371,
+   "no_shows": 934,
+   "rate": 21.4
+  },
+  {
+   "date": "2016-05-18",
+   "n": 4373,
+   "no_shows": 890,
+   "rate": 20.4
+  },
+  {
+   "date": "2016-05-19",
+   "n": 4270,
+   "no_shows": 892,
+   "rate": 20.9
+  },
+  {
+   "date": "2016-05-20",
+   "n": 3828,
+   "no_shows": 899,
+   "rate": 23.5
+  },
+  {
+   "date": "2016-05-24",
+   "n": 4009,
+   "no_shows": 811,
+   "rate": 20.2
+  },
+  {
+   "date": "2016-05-25",
+   "n": 3909,
+   "no_shows": 759,
+   "rate": 19.4
+  },
+  {
+   "date": "2016-05-30",
+   "n": 4514,
+   "no_shows": 888,
+   "rate": 19.7
+  },
+  {
+   "date": "2016-05-31",
+   "n": 4279,
+   "no_shows": 767,
+   "rate": 17.9
+  },
+  {
+   "date": "2016-06-01",
+   "n": 4464,
+   "no_shows": 812,
+   "rate": 18.2
+  },
+  {
+   "date": "2016-06-02",
+   "n": 4310,
+   "no_shows": 802,
+   "rate": 18.6
+  },
+  {
+   "date": "2016-06-03",
+   "n": 4090,
+   "no_shows": 805,
+   "rate": 19.7
+  },
+  {
+   "date": "2016-06-06",
+   "n": 4691,
+   "no_shows": 873,
+   "rate": 18.6
+  },
+  {
+   "date": "2016-06-07",
+   "n": 4416,
+   "no_shows": 816,
+   "rate": 18.5
+  },
+  {
+   "date": "2016-06-08",
+   "n": 4479,
+   "no_shows": 774,
+   "rate": 17.3
+  }
+ ],
+ "weekday": [
+  {
+   "key": "Mon",
+   "n": 22713,
+   "no_shows": 4689,
+   "rate": 20.6
+  },
+  {
+   "key": "Tue",
+   "n": 25638,
+   "no_shows": 5150,
+   "rate": 20.1
+  },
+  {
+   "key": "Wed",
+   "n": 25866,
+   "no_shows": 5092,
+   "rate": 19.7
+  },
+  {
+   "key": "Thu",
+   "n": 17246,
+   "no_shows": 3337,
+   "rate": 19.3
+  },
+  {
+   "key": "Fri",
+   "n": 19019,
+   "no_shows": 4037,
+   "rate": 21.2
+  }
+ ],
+ "lead": [
+  {
+   "key": "Same day",
+   "n": 38562,
+   "no_shows": 1792,
+   "rate": 4.6,
+   "sms": 0.0
+  },
+  {
+   "key": "1-2 days",
+   "n": 11938,
+   "no_shows": 2715,
+   "rate": 22.7,
+   "sms": 0.0
+  },
+  {
+   "key": "3-7 days",
+   "n": 20247,
+   "no_shows": 5057,
+   "rate": 25.0,
+   "sms": 57.0
+  },
+  {
+   "key": "8-14 days",
+   "n": 12025,
+   "no_shows": 3664,
+   "rate": 30.5,
+   "sms": 58.2
+  },
+  {
+   "key": "15-30 days",
+   "n": 17371,
+   "no_shows": 5661,
+   "rate": 32.6,
+   "sms": 60.6
+  },
+  {
+   "key": "31-60 days",
+   "n": 8283,
+   "no_shows": 2829,
+   "rate": 34.2,
+   "sms": 61.1
+  },
+  {
+   "key": "61+ days",
+   "n": 2095,
+   "no_shows": 596,
+   "rate": 28.4,
+   "sms": 64.5
+  }
+ ],
+ "lead_same_day_vs_rest": {
+  "same_day": 4.6,
+  "booked_ahead": 28.5
+ },
+ "sms_naive": {
+  "no_sms": {
+   "n": 75039,
+   "rate": 16.7,
+   "lead": 6.0
+  },
+  "sms": {
+   "n": 35482,
+   "rate": 27.6,
+   "lead": 19.0
+  }
+ },
+ "sms_by_lead": [
+  {
+   "key": "3-7 days",
+   "no_sms_n": 8699,
+   "no_sms": 26.6,
+   "sms_n": 11548,
+   "sms": 23.8,
+   "gap": 2.8,
+   "avoidable": 246
+  },
+  {
+   "key": "8-14 days",
+   "no_sms_n": 5021,
+   "no_sms": 33.8,
+   "sms_n": 7004,
+   "sms": 28.1,
+   "gap": 5.6,
+   "avoidable": 283
+  },
+  {
+   "key": "15-30 days",
+   "no_sms_n": 6851,
+   "no_sms": 36.9,
+   "sms_n": 10520,
+   "sms": 29.8,
+   "gap": 7.1,
+   "avoidable": 484
+  },
+  {
+   "key": "31-60 days",
+   "no_sms_n": 3224,
+   "no_sms": 38.4,
+   "sms_n": 5059,
+   "sms": 31.5,
+   "gap": 6.9,
+   "avoidable": 222
+  },
+  {
+   "key": "61+ days",
+   "no_sms_n": 744,
+   "no_sms": 33.9,
+   "sms_n": 1351,
+   "sms": 25.5,
+   "gap": 8.4,
+   "avoidable": 63
+  }
+ ],
+ "sms_adjusted": {
+  "eligible": 60021,
+  "eligible_no_sms": 24539,
+  "sms_coverage": 59.1,
+  "raw_no_sms": 32.7,
+  "raw_sms": 27.6,
+  "weighted_gap": 5.3,
+  "avoidable": 1298,
+  "relative": 16
+ },
+ "age": [
+  {
+   "key": "0-12",
+   "n": 21035,
+   "no_shows": 4306,
+   "rate": 20.5
+  },
+  {
+   "key": "13-17",
+   "n": 6343,
+   "no_shows": 1690,
+   "rate": 26.6
+  },
+  {
+   "key": "18-29",
+   "n": 16729,
+   "no_shows": 4122,
+   "rate": 24.6
+  },
+  {
+   "key": "30-44",
+   "n": 22021,
+   "no_shows": 4805,
+   "rate": 21.8
+  },
+  {
+   "key": "45-59",
+   "n": 23221,
+   "no_shows": 4150,
+   "rate": 17.9
+  },
+  {
+   "key": "60-74",
+   "n": 15237,
+   "no_shows": 2291,
+   "rate": 15.0
+  },
+  {
+   "key": "75+",
+   "n": 5935,
+   "no_shows": 950,
+   "rate": 16.0
+  }
+ ],
+ "factors": [
+  {
+   "factor": "Welfare (Bolsa Fam\u00edlia)",
+   "yes_n": 10861,
+   "yes": 23.7,
+   "no": 19.8
+  },
+  {
+   "factor": "Hypertension",
+   "yes_n": 21801,
+   "yes": 17.3,
+   "no": 20.9
+  },
+  {
+   "factor": "Diabetes",
+   "yes_n": 7943,
+   "yes": 18.0,
+   "no": 20.4
+  },
+  {
+   "factor": "Alcoholism",
+   "yes_n": 3360,
+   "yes": 20.1,
+   "no": 20.2
+  },
+  {
+   "factor": "Disability",
+   "yes_n": 2239,
+   "yes": 18.1,
+   "no": 20.2
+  },
+  {
+   "factor": "Male",
+   "yes_n": 38685,
+   "yes": 20.0,
+   "no": 20.3
+  }
+ ],
+ "chronic_by_age": [
+  {
+   "key": "18-29",
+   "chronic": 24.9,
+   "other": 24.6
+  },
+  {
+   "key": "30-44",
+   "chronic": 20.3,
+   "other": 22.0
+  },
+  {
+   "key": "45-59",
+   "chronic": 18.1,
+   "other": 17.7
+  },
+  {
+   "key": "60-74",
+   "chronic": 15.7,
+   "other": 14.2
+  },
+  {
+   "key": "75+",
+   "chronic": 16.8,
+   "other": 14.6
+  }
+ ],
+ "welfare_by_age": [
+  {
+   "key": "0-12",
+   "welfare": 22.3,
+   "other": 20.3,
+   "n": 2086
+  },
+  {
+   "key": "13-17",
+   "welfare": 28.4,
+   "other": 26.3,
+   "n": 976
+  },
+  {
+   "key": "18-29",
+   "welfare": 27.6,
+   "other": 24.2,
+   "n": 1970
+  },
+  {
+   "key": "30-44",
+   "welfare": 24.4,
+   "other": 21.3,
+   "n": 3421
+  },
+  {
+   "key": "45-59",
+   "welfare": 20.0,
+   "other": 17.7,
+   "n": 1816
+  }
+ ],
+ "neighbourhoods": [
+  {
+   "name": "Santos Dumont",
+   "n": 1276,
+   "no_shows": 369,
+   "rate": 28.9,
+   "lead": 12.3,
+   "welfare": 18.4,
+   "sms": 35.1,
+   "age": 37.7
+  },
+  {
+   "name": "Santa Cec\u00edlia",
+   "n": 448,
+   "no_shows": 123,
+   "rate": 27.5,
+   "lead": 21.9,
+   "welfare": 5.6,
+   "sms": 40.0,
+   "age": 40.9
+  },
+  {
+   "name": "Santa Clara",
+   "n": 506,
+   "no_shows": 134,
+   "rate": 26.5,
+   "lead": 11.8,
+   "welfare": 5.9,
+   "sms": 32.2,
+   "age": 37.6
+  },
+  {
+   "name": "Itarar\u00e9",
+   "n": 3514,
+   "no_shows": 923,
+   "rate": 26.3,
+   "lead": 11.0,
+   "welfare": 8.9,
+   "sms": 32.8,
+   "age": 35.8
+  },
+  {
+   "name": "Jesus de Nazareth",
+   "n": 2853,
+   "no_shows": 696,
+   "rate": 24.4,
+   "lead": 11.8,
+   "welfare": 9.5,
+   "sms": 27.8,
+   "age": 30.0
+  },
+  {
+   "name": "Horto",
+   "n": 175,
+   "no_shows": 42,
+   "rate": 24.0,
+   "lead": 6.7,
+   "welfare": 3.4,
+   "sms": 32.0,
+   "age": 34.8
+  },
+  {
+   "name": "Ilha do Pr\u00edncipe",
+   "n": 2266,
+   "no_shows": 532,
+   "rate": 23.5,
+   "lead": 5.7,
+   "welfare": 25.6,
+   "sms": 32.7,
+   "age": 35.7
+  },
+  {
+   "name": "Carato\u00edra",
+   "n": 2565,
+   "no_shows": 591,
+   "rate": 23.0,
+   "lead": 8.7,
+   "welfare": 17.8,
+   "sms": 20.7,
+   "age": 37.0
+  },
+  {
+   "name": "Andorinhas",
+   "n": 2262,
+   "no_shows": 521,
+   "rate": 23.0,
+   "lead": 8.8,
+   "welfare": 14.3,
+   "sms": 25.1,
+   "age": 36.1
+  },
+  {
+   "name": "Praia do Su\u00e1",
+   "n": 1288,
+   "no_shows": 294,
+   "rate": 22.8,
+   "lead": 8.3,
+   "welfare": 11.7,
+   "sms": 40.5,
+   "age": 35.5
+  },
+  {
+   "name": "Gurigica",
+   "n": 2018,
+   "no_shows": 456,
+   "rate": 22.6,
+   "lead": 6.2,
+   "welfare": 20.9,
+   "sms": 25.3,
+   "age": 30.1
+  },
+  {
+   "name": "Bento Ferreira",
+   "n": 858,
+   "no_shows": 193,
+   "rate": 22.5,
+   "lead": 9.8,
+   "welfare": 2.7,
+   "sms": 37.6,
+   "age": 44.6
+  },
+  {
+   "name": "Parque Moscoso",
+   "n": 802,
+   "no_shows": 179,
+   "rate": 22.3,
+   "lead": 9.7,
+   "welfare": 1.2,
+   "sms": 31.4,
+   "age": 47.5
+  },
+  {
+   "name": "Maru\u00edpe",
+   "n": 1902,
+   "no_shows": 424,
+   "rate": 22.3,
+   "lead": 16.4,
+   "welfare": 6.4,
+   "sms": 34.0,
+   "age": 42.6
+  },
+  {
+   "name": "Do Moscoso",
+   "n": 413,
+   "no_shows": 92,
+   "rate": 22.3,
+   "lead": 7.2,
+   "welfare": 26.9,
+   "sms": 30.3,
+   "age": 33.7
+  },
+  {
+   "name": "Enseada do Su\u00e1",
+   "n": 235,
+   "no_shows": 52,
+   "rate": 22.1,
+   "lead": 7.9,
+   "welfare": 2.6,
+   "sms": 42.1,
+   "age": 38.2
+  },
+  {
+   "name": "Ariovaldo Favalessa",
+   "n": 282,
+   "no_shows": 62,
+   "rate": 22.0,
+   "lead": 7.1,
+   "welfare": 18.4,
+   "sms": 20.2,
+   "age": 32.8
+  },
+  {
+   "name": "Ilha das Caieiras",
+   "n": 1071,
+   "no_shows": 235,
+   "rate": 21.9,
+   "lead": 5.0,
+   "welfare": 19.0,
+   "sms": 31.6,
+   "age": 33.7
+  },
+  {
+   "name": "Fonte Grande",
+   "n": 682,
+   "no_shows": 149,
+   "rate": 21.8,
+   "lead": 17.9,
+   "welfare": 12.6,
+   "sms": 33.3,
+   "age": 38.2
+  },
+  {
+   "name": "Cruzamento",
+   "n": 1398,
+   "no_shows": 304,
+   "rate": 21.7,
+   "lead": 12.2,
+   "welfare": 12.2,
+   "sms": 36.6,
+   "age": 34.7
+  },
+  {
+   "name": "S\u00e3o Jos\u00e9",
+   "n": 1977,
+   "no_shows": 428,
+   "rate": 21.6,
+   "lead": 6.3,
+   "welfare": 9.1,
+   "sms": 33.8,
+   "age": 33.6
+  },
+  {
+   "name": "Barro Vermelho",
+   "n": 423,
+   "no_shows": 91,
+   "rate": 21.5,
+   "lead": 7.3,
+   "welfare": 0.0,
+   "sms": 33.8,
+   "age": 45.0
+  },
+  {
+   "name": "Nazareth",
+   "n": 135,
+   "no_shows": 29,
+   "rate": 21.5,
+   "lead": 16.2,
+   "welfare": 1.5,
+   "sms": 44.4,
+   "age": 36.0
+  },
+  {
+   "name": "Rom\u00e3o",
+   "n": 2214,
+   "no_shows": 474,
+   "rate": 21.4,
+   "lead": 8.6,
+   "welfare": 8.0,
+   "sms": 34.6,
+   "age": 34.4
+  },
+  {
+   "name": "Centro",
+   "n": 3334,
+   "no_shows": 703,
+   "rate": 21.1,
+   "lead": 11.0,
+   "welfare": 4.3,
+   "sms": 32.4,
+   "age": 42.6
+  },
+  {
+   "name": "Universit\u00e1rio",
+   "n": 152,
+   "no_shows": 32,
+   "rate": 21.1,
+   "lead": 7.9,
+   "welfare": 3.3,
+   "sms": 36.2,
+   "age": 42.0
+  },
+  {
+   "name": "S\u00e3o Pedro",
+   "n": 2448,
+   "no_shows": 515,
+   "rate": 21.0,
+   "lead": 5.4,
+   "welfare": 13.1,
+   "sms": 28.4,
+   "age": 36.0
+  },
+  {
+   "name": "Maria Ortiz",
+   "n": 5805,
+   "no_shows": 1219,
+   "rate": 21.0,
+   "lead": 13.4,
+   "welfare": 2.0,
+   "sms": 36.2,
+   "age": 35.3
+  },
+  {
+   "name": "Santa Helena",
+   "n": 178,
+   "no_shows": 37,
+   "rate": 20.8,
+   "lead": 8.2,
+   "welfare": 19.7,
+   "sms": 38.8,
+   "age": 38.7
+  },
+  {
+   "name": "Santos Reis",
+   "n": 547,
+   "no_shows": 112,
+   "rate": 20.5,
+   "lead": 5.7,
+   "welfare": 21.9,
+   "sms": 30.9,
+   "age": 31.1
+  },
+  {
+   "name": "Resist\u00eancia",
+   "n": 4430,
+   "no_shows": 905,
+   "rate": 20.4,
+   "lead": 12.7,
+   "welfare": 10.6,
+   "sms": 33.9,
+   "age": 32.9
+  },
+  {
+   "name": "Santa Tereza",
+   "n": 1332,
+   "no_shows": 272,
+   "rate": 20.4,
+   "lead": 11.4,
+   "welfare": 15.1,
+   "sms": 34.8,
+   "age": 36.2
+  },
+  {
+   "name": "Grande Vit\u00f3ria",
+   "n": 1071,
+   "no_shows": 217,
+   "rate": 20.3,
+   "lead": 6.3,
+   "welfare": 10.4,
+   "sms": 30.0,
+   "age": 37.5
+  },
+  {
+   "name": "Monte Belo",
+   "n": 824,
+   "no_shows": 166,
+   "rate": 20.1,
+   "lead": 15.4,
+   "welfare": 0.6,
+   "sms": 41.3,
+   "age": 36.2
+  },
+  {
+   "name": "Bela Vista",
+   "n": 1907,
+   "no_shows": 384,
+   "rate": 20.1,
+   "lead": 6.8,
+   "welfare": 11.8,
+   "sms": 30.3,
+   "age": 35.0
+  },
+  {
+   "name": "S\u00e3o Benedito",
+   "n": 1439,
+   "no_shows": 287,
+   "rate": 19.9,
+   "lead": 6.9,
+   "welfare": 28.1,
+   "sms": 25.2,
+   "age": 28.7
+  },
+  {
+   "name": "Bonfim",
+   "n": 2773,
+   "no_shows": 550,
+   "rate": 19.8,
+   "lead": 7.8,
+   "welfare": 13.5,
+   "sms": 28.1,
+   "age": 35.2
+  },
+  {
+   "name": "S\u00e3o Crist\u00f3v\u00e3o",
+   "n": 1836,
+   "no_shows": 363,
+   "rate": 19.8,
+   "lead": 11.5,
+   "welfare": 9.5,
+   "sms": 35.2,
+   "age": 39.2
+  },
+  {
+   "name": "Santo Andr\u00e9",
+   "n": 2571,
+   "no_shows": 508,
+   "rate": 19.8,
+   "lead": 6.8,
+   "welfare": 13.0,
+   "sms": 32.8,
+   "age": 32.6
+  },
+  {
+   "name": "Estrelinha",
+   "n": 538,
+   "no_shows": 106,
+   "rate": 19.7,
+   "lead": 5.3,
+   "welfare": 14.3,
+   "sms": 29.6,
+   "age": 37.8
+  },
+  {
+   "name": "Santa L\u00facia",
+   "n": 438,
+   "no_shows": 86,
+   "rate": 19.6,
+   "lead": 8.7,
+   "welfare": 1.8,
+   "sms": 33.3,
+   "age": 45.5
+  },
+  {
+   "name": "Goiabeiras",
+   "n": 700,
+   "no_shows": 137,
+   "rate": 19.6,
+   "lead": 7.9,
+   "welfare": 5.1,
+   "sms": 38.7,
+   "age": 39.6
+  },
+  {
+   "name": "Piedade",
+   "n": 452,
+   "no_shows": 88,
+   "rate": 19.5,
+   "lead": 9.2,
+   "welfare": 25.4,
+   "sms": 30.3,
+   "age": 31.8
+  },
+  {
+   "name": "Da Penha",
+   "n": 2217,
+   "no_shows": 429,
+   "rate": 19.4,
+   "lead": 6.3,
+   "welfare": 13.2,
+   "sms": 27.5,
+   "age": 36.2
+  },
+  {
+   "name": "Seguran\u00e7a do Lar",
+   "n": 145,
+   "no_shows": 28,
+   "rate": 19.3,
+   "lead": 14.2,
+   "welfare": 6.2,
+   "sms": 37.2,
+   "age": 34.6
+  },
+  {
+   "name": "Jucutuquara",
+   "n": 694,
+   "no_shows": 133,
+   "rate": 19.2,
+   "lead": 15.0,
+   "welfare": 1.7,
+   "sms": 35.9,
+   "age": 41.0
+  },
+  {
+   "name": "Ilha de Santa Maria",
+   "n": 1885,
+   "no_shows": 361,
+   "rate": 19.2,
+   "lead": 13.0,
+   "welfare": 1.2,
+   "sms": 35.8,
+   "age": 35.9
+  },
+  {
+   "name": "Inhanguet\u00e1",
+   "n": 1057,
+   "no_shows": 202,
+   "rate": 19.1,
+   "lead": 7.1,
+   "welfare": 10.7,
+   "sms": 37.2,
+   "age": 34.5
+  },
+  {
+   "name": "Jardim Camburi",
+   "n": 7717,
+   "no_shows": 1465,
+   "rate": 19.0,
+   "lead": 18.8,
+   "welfare": 2.1,
+   "sms": 33.4,
+   "age": 43.7
+  },
+  {
+   "name": "Conquista",
+   "n": 849,
+   "no_shows": 160,
+   "rate": 18.8,
+   "lead": 6.3,
+   "welfare": 16.6,
+   "sms": 26.5,
+   "age": 31.9
+  },
+  {
+   "name": "Fradinhos",
+   "n": 258,
+   "no_shows": 48,
+   "rate": 18.6,
+   "lead": 13.7,
+   "welfare": 4.7,
+   "sms": 39.9,
+   "age": 45.7
+  },
+  {
+   "name": "Boa Vista",
+   "n": 312,
+   "no_shows": 58,
+   "rate": 18.6,
+   "lead": 6.1,
+   "welfare": 7.4,
+   "sms": 40.1,
+   "age": 31.2
+  },
+  {
+   "name": "Ant\u00f4nio Hon\u00f3rio",
+   "n": 271,
+   "no_shows": 50,
+   "rate": 18.5,
+   "lead": 13.7,
+   "welfare": 5.2,
+   "sms": 34.3,
+   "age": 36.8
+  },
+  {
+   "name": "Praia do Canto",
+   "n": 1035,
+   "no_shows": 190,
+   "rate": 18.4,
+   "lead": 8.2,
+   "welfare": 0.0,
+   "sms": 33.0,
+   "age": 50.9
+  },
+  {
+   "name": "Forte S\u00e3o Jo\u00e3o",
+   "n": 1889,
+   "no_shows": 346,
+   "rate": 18.3,
+   "lead": 6.8,
+   "welfare": 7.4,
+   "sms": 31.9,
+   "age": 33.1
+  },
+  {
+   "name": "Tabuazeiro",
+   "n": 3131,
+   "no_shows": 572,
+   "rate": 18.3,
+   "lead": 9.1,
+   "welfare": 17.2,
+   "sms": 30.6,
+   "age": 35.0
+  },
+  {
+   "name": "Joana D\u00b4arc",
+   "n": 1427,
+   "no_shows": 258,
+   "rate": 18.1,
+   "lead": 12.9,
+   "welfare": 15.3,
+   "sms": 29.6,
+   "age": 36.4
+  },
+  {
+   "name": "Comdusa",
+   "n": 310,
+   "no_shows": 56,
+   "rate": 18.1,
+   "lead": 5.9,
+   "welfare": 11.0,
+   "sms": 35.2,
+   "age": 36.2
+  },
+  {
+   "name": "Santa Lu\u00edza",
+   "n": 428,
+   "no_shows": 77,
+   "rate": 18.0,
+   "lead": 8.5,
+   "welfare": 1.6,
+   "sms": 32.9,
+   "age": 40.0
+  },
+  {
+   "name": "Jabour",
+   "n": 2509,
+   "no_shows": 451,
+   "rate": 18.0,
+   "lead": 12.9,
+   "welfare": 10.8,
+   "sms": 36.5,
+   "age": 36.4
+  },
+  {
+   "name": "Nova Palestina",
+   "n": 2264,
+   "no_shows": 402,
+   "rate": 17.8,
+   "lead": 4.7,
+   "welfare": 13.7,
+   "sms": 26.6,
+   "age": 34.4
+  },
+  {
+   "name": "Reden\u00e7\u00e3o",
+   "n": 1553,
+   "no_shows": 275,
+   "rate": 17.7,
+   "lead": 6.9,
+   "welfare": 10.0,
+   "sms": 31.8,
+   "age": 33.7
+  },
+  {
+   "name": "Santo Ant\u00f4nio",
+   "n": 2744,
+   "no_shows": 482,
+   "rate": 17.6,
+   "lead": 7.2,
+   "welfare": 5.5,
+   "sms": 29.4,
+   "age": 37.7
+  },
+  {
+   "name": "Pontal de Camburi",
+   "n": 69,
+   "no_shows": 12,
+   "rate": 17.4,
+   "lead": 9.5,
+   "welfare": 7.2,
+   "sms": 34.8,
+   "age": 32.0
+  },
+  {
+   "name": "Consola\u00e7\u00e3o",
+   "n": 1375,
+   "no_shows": 236,
+   "rate": 17.2,
+   "lead": 7.1,
+   "welfare": 14.5,
+   "sms": 25.0,
+   "age": 35.9
+  },
+  {
+   "name": "Rep\u00fablica",
+   "n": 835,
+   "no_shows": 143,
+   "rate": 17.1,
+   "lead": 7.4,
+   "welfare": 1.1,
+   "sms": 38.1,
+   "age": 41.2
+  },
+  {
+   "name": "Mata da Praia",
+   "n": 644,
+   "no_shows": 110,
+   "rate": 17.1,
+   "lead": 8.6,
+   "welfare": 0.9,
+   "sms": 39.0,
+   "age": 41.6
+  },
+  {
+   "name": "Morada de Camburi",
+   "n": 96,
+   "no_shows": 16,
+   "rate": 16.7,
+   "lead": 7.8,
+   "welfare": 0.0,
+   "sms": 42.7,
+   "age": 41.0
+  },
+  {
+   "name": "Vila Rubim",
+   "n": 851,
+   "no_shows": 141,
+   "rate": 16.6,
+   "lead": 12.1,
+   "welfare": 8.8,
+   "sms": 37.5,
+   "age": 44.4
+  },
+  {
+   "name": "Do Quadro",
+   "n": 849,
+   "no_shows": 140,
+   "rate": 16.5,
+   "lead": 11.1,
+   "welfare": 13.3,
+   "sms": 34.4,
+   "age": 40.3
+  },
+  {
+   "name": "Jardim da Penha",
+   "n": 3877,
+   "no_shows": 631,
+   "rate": 16.3,
+   "lead": 10.5,
+   "welfare": 0.3,
+   "sms": 36.7,
+   "age": 45.0
+  },
+  {
+   "name": "Santa Martha",
+   "n": 3131,
+   "no_shows": 496,
+   "rate": 15.8,
+   "lead": 8.5,
+   "welfare": 14.1,
+   "sms": 25.7,
+   "age": 36.8
+  },
+  {
+   "name": "Do Cabral",
+   "n": 560,
+   "no_shows": 88,
+   "rate": 15.7,
+   "lead": 9.9,
+   "welfare": 17.3,
+   "sms": 33.8,
+   "age": 34.6
+  },
+  {
+   "name": "De Lourdes",
+   "n": 305,
+   "no_shows": 47,
+   "rate": 15.4,
+   "lead": 11.9,
+   "welfare": 1.6,
+   "sms": 32.5,
+   "age": 45.0
+  },
+  {
+   "name": "Solon Borges",
+   "n": 469,
+   "no_shows": 69,
+   "rate": 14.7,
+   "lead": 12.9,
+   "welfare": 7.7,
+   "sms": 38.2,
+   "age": 44.8
+  },
+  {
+   "name": "M\u00e1rio Cypreste",
+   "n": 371,
+   "no_shows": 54,
+   "rate": 14.6,
+   "lead": 5.7,
+   "welfare": 4.3,
+   "sms": 22.9,
+   "age": 36.9
+  }
+ ],
+ "neigh_summary": {
+  "count_50": 76,
+  "count_500": 54,
+  "min": 15.7,
+  "max": 28.9,
+  "top5_share_no_shows": 23.4,
+  "corr_rate_lead": 0.13
+ },
+ "history": [
+  {
+   "key": "First visit",
+   "n": 66288,
+   "no_shows": 12844,
+   "rate": 19.4
+  },
+  {
+   "key": "Attended before",
+   "n": 30119,
+   "no_shows": 5677,
+   "rate": 18.8
+  },
+  {
+   "key": "Missed before",
+   "n": 14114,
+   "no_shows": 3793,
+   "rate": 26.9
+  }
+ ],
+ "concentration": [
+  {
+   "key": "0",
+   "patients": 44637,
+   "patients_pct": 71.7,
+   "no_shows": 0,
+   "no_shows_pct": 0.0
+  },
+  {
+   "key": "1",
+   "patients": 14438,
+   "patients_pct": 23.2,
+   "no_shows": 14438,
+   "no_shows_pct": 64.7
+  },
+  {
+   "key": "2+",
+   "patients": 3223,
+   "patients_pct": 5.2,
+   "no_shows": 7876,
+   "no_shows_pct": 35.3
+  }
+ ],
+ "multi_visit": {
+  "patients": 24378,
+  "all_missed": 1026,
+  "any_missed": 10542,
+  "rate_after_miss": 26.9,
+  "rate_after_attend": 18.8
+ },
+ "capacity_segments": [
+  {
+   "lead": "Same day",
+   "sms": 0,
+   "n": 38562,
+   "lost": 1792,
+   "pct": 8.0
+  },
+  {
+   "lead": "1-2 days",
+   "sms": 0,
+   "n": 11938,
+   "lost": 2715,
+   "pct": 12.2
+  },
+  {
+   "lead": "3-7 days",
+   "sms": 0,
+   "n": 8699,
+   "lost": 2313,
+   "pct": 10.4
+  },
+  {
+   "lead": "3-7 days",
+   "sms": 1,
+   "n": 11548,
+   "lost": 2744,
+   "pct": 12.3
+  },
+  {
+   "lead": "8-14 days",
+   "sms": 0,
+   "n": 5021,
+   "lost": 1695,
+   "pct": 7.6
+  },
+  {
+   "lead": "8-14 days",
+   "sms": 1,
+   "n": 7004,
+   "lost": 1969,
+   "pct": 8.8
+  },
+  {
+   "lead": "15-30 days",
+   "sms": 0,
+   "n": 6851,
+   "lost": 2526,
+   "pct": 11.3
+  },
+  {
+   "lead": "15-30 days",
+   "sms": 1,
+   "n": 10520,
+   "lost": 3135,
+   "pct": 14.0
+  },
+  {
+   "lead": "31-60 days",
+   "sms": 0,
+   "n": 3224,
+   "lost": 1237,
+   "pct": 5.5
+  },
+  {
+   "lead": "31-60 days",
+   "sms": 1,
+   "n": 5059,
+   "lost": 1592,
+   "pct": 7.1
+  },
+  {
+   "lead": "61+ days",
+   "sms": 0,
+   "n": 744,
+   "lost": 252,
+   "pct": 1.1
+  },
+  {
+   "lead": "61+ days",
+   "sms": 1,
+   "n": 1351,
+   "lost": 344,
+   "pct": 1.5
+  }
+ ],
+ "crosscheck": [
+  {
+   "check": "Appointments after cleaning",
+   "sql": 110521,
+   "python": 110521,
+   "match": true
+  },
+  {
+   "check": "Unique patients",
+   "sql": 62298,
+   "python": 62298,
+   "match": true
+  },
+  {
+   "check": "No-shows",
+   "sql": 22314,
+   "python": 22314,
+   "match": true
+  },
+  {
+   "check": "No-show rate %",
+   "sql": 20.19,
+   "python": 20.19,
+   "match": true
+  },
+  {
+   "check": "No-show % lead Same day",
+   "sql": 4.6,
+   "python": 4.6,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 1-2 days",
+   "sql": 22.7,
+   "python": 22.7,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 3-7 days",
+   "sql": 25.0,
+   "python": 25.0,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 8-14 days",
+   "sql": 30.5,
+   "python": 30.5,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 15-30 days",
+   "sql": 32.6,
+   "python": 32.6,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 31-60 days",
+   "sql": 34.2,
+   "python": 34.2,
+   "match": true
+  },
+  {
+   "check": "No-show % lead 61+ days",
+   "sql": 28.4,
+   "python": 28.4,
+   "match": true
+  },
+  {
+   "check": "No-show % sms=0",
+   "sql": 16.7,
+   "python": 16.7,
+   "match": true
+  },
+  {
+   "check": "No-show % sms=1",
+   "sql": 27.6,
+   "python": 27.6,
+   "match": true
+  },
+  {
+   "check": "Appointments with history 'First visit'",
+   "sql": 66288,
+   "python": 66288,
+   "match": true
+  },
+  {
+   "check": "Appointments with history 'Attended before'",
+   "sql": 30119,
+   "python": 30119,
+   "match": true
+  },
+  {
+   "check": "Appointments with history 'Missed before'",
+   "sql": 14114,
+   "python": 14114,
+   "match": true
+  },
+  {
+   "check": "Patients with 2+ no-shows",
+   "sql": 3223,
+   "python": 3223,
+   "match": true
+  }
+ ],
+ "risk": {
+  "points": [
+   {
+    "factor": "Booking lead time",
+    "level": "Same day",
+    "points": 0
+   },
+   {
+    "factor": "Booking lead time",
+    "level": "1-2 days",
+    "points": 18
+   },
+   {
+    "factor": "Booking lead time",
+    "level": "3-7 days",
+    "points": 19
+   },
+   {
+    "factor": "Booking lead time",
+    "level": "8-30 days",
+    "points": 23
+   },
+   {
+    "factor": "Booking lead time",
+    "level": "31+ days",
+    "points": 24
+   },
+   {
+    "factor": "Age",
+    "level": "30-59",
+    "points": 0
+   },
+   {
+    "factor": "Age",
+    "level": "0-12",
+    "points": 2
+   },
+   {
+    "factor": "Age",
+    "level": "13-29",
+    "points": 4
+   },
+   {
+    "factor": "Age",
+    "level": "60+",
+    "points": -3
+   },
+   {
+    "factor": "Attendance history",
+    "level": "Attended before",
+    "points": 0
+   },
+   {
+    "factor": "Attendance history",
+    "level": "First visit",
+    "points": 0
+   },
+   {
+    "factor": "Attendance history",
+    "level": "Missed before",
+    "points": 5
+   },
+   {
+    "factor": "Welfare enrolment",
+    "level": "Not enrolled",
+    "points": 0
+   },
+   {
+    "factor": "Welfare enrolment",
+    "level": "Enrolled",
+    "points": 2
+   }
+  ],
+  "auc_train": 0.724,
+  "auc_test": 0.724,
+  "train_n": 67360,
+  "test_n": 43161,
+  "cut_low": 14,
+  "cut_high": 25,
+  "train_high_share": 19.1,
+  "tiers": [
+   {
+    "tier": "Low",
+    "n": 15144,
+    "share": 35.1,
+    "rate": 4.0,
+    "no_shows": 609,
+    "no_show_share": 7.5
+   },
+   {
+    "tier": "Medium",
+    "n": 17966,
+    "share": 41.6,
+    "rate": 22.8,
+    "no_shows": 4094,
+    "no_show_share": 50.5
+   },
+   {
+    "tier": "High",
+    "n": 10051,
+    "share": 23.3,
+    "rate": 33.9,
+    "no_shows": 3404,
+    "no_show_share": 42.0
+   }
+  ],
+  "test_rate": 18.8,
+  "by_points": [
+   {
+    "pts": -3,
+    "n": 5486,
+    "rate": 2.8
+   },
+   {
+    "pts": -1,
+    "n": 202,
+    "rate": 4.0
+   },
+   {
+    "pts": 0,
+    "n": 11613,
+    "rate": 3.1
+   },
+   {
+    "pts": 2,
+    "n": 9280,
+    "rate": 4.0
+   },
+   {
+    "pts": 4,
+    "n": 7229,
+    "rate": 5.1
+   },
+   {
+    "pts": 5,
+    "n": 1525,
+    "rate": 5.1
+   },
+   {
+    "pts": 6,
+    "n": 949,
+    "rate": 5.4
+   },
+   {
+    "pts": 7,
+    "n": 1040,
+    "rate": 12.7
+   },
+   {
+    "pts": 9,
+    "n": 1070,
+    "rate": 21.6
+   },
+   {
+    "pts": 15,
+    "n": 2767,
+    "rate": 17.3
+   },
+   {
+    "pts": 16,
+    "n": 3708,
+    "rate": 18.8
+   },
+   {
+    "pts": 18,
+    "n": 4009,
+    "rate": 22.2
+   },
+   {
+    "pts": 19,
+    "n": 6473,
+    "rate": 23.2
+   },
+   {
+    "pts": 20,
+    "n": 6326,
+    "rate": 22.1
+   },
+   {
+    "pts": 21,
+    "n": 5905,
+    "rate": 23.2
+   },
+   {
+    "pts": 22,
+    "n": 1757,
+    "rate": 27.5
+   },
+   {
+    "pts": 23,
+    "n": 13090,
+    "rate": 29.3
+   },
+   {
+    "pts": 24,
+    "n": 4946,
+    "rate": 29.4
+   },
+   {
+    "pts": 25,
+    "n": 6956,
+    "rate": 33.3
+   },
+   {
+    "pts": 26,
+    "n": 2754,
+    "rate": 36.5
+   },
+   {
+    "pts": 27,
+    "n": 5803,
+    "rate": 36.1
+   },
+   {
+    "pts": 28,
+    "n": 3720,
+    "rate": 36.9
+   },
+   {
+    "pts": 29,
+    "n": 1194,
+    "rate": 44.0
+   },
+   {
+    "pts": 30,
+    "n": 1034,
+    "rate": 42.7
+   },
+   {
+    "pts": 32,
+    "n": 902,
+    "rate": 42.1
+   }
+  ],
+  "whatif_call": {
+   "assumed_reduction": 20,
+   "high_per_day": 1005,
+   "slots_saved_per_day": 68,
+   "slots_saved_6wk": 1838
+  }
+ },
+ "whatif": {
+  "sms_extend": 1298,
+  "sms_extend_pct": 5.8,
+  "short_lead_n": 11938,
+  "short_lead_lost": 2715,
+  "overbook_daily": 413
+ }
+};
+const $ = s => document.querySelector(s);
+const fmt = (n,d=0) => Number(n).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const C = {blue:'#2563eb',teal:'#0e8f86',amber:'#c98a2b',coral:'#d4564b',grid:'#eef1f6',muted:'#64748b',navy:'#11243f',grey:'#94a3b8',lite:'#cbd5e1'};
+Chart.defaults.font.family = "'Inter',system-ui,sans-serif"; Chart.defaults.font.size = 11.5; Chart.defaults.color = C.muted;
+Chart.defaults.plugins.legend.display = false;
+Chart.defaults.plugins.tooltip.backgroundColor = '#0f1b2d'; Chart.defaults.plugins.tooltip.padding = 10; Chart.defaults.plugins.tooltip.cornerRadius = 8;
+Chart.defaults.interaction = {mode:'index',intersect:false};
+const axis = (extra={}) => ({grid:{color:C.grid,drawTicks:false},border:{display:false},ticks:{padding:6},...extra});
+const pctAxis = (extra={}) => axis({beginAtZero:true,ticks:{callback:v=>v+'%'},...extra});
+const noGrid = () => axis({grid:{display:false}});
+const charts = {};
+function mk(id,cfg){ if(charts[id]) charts[id].destroy(); charts[id] = new Chart(document.getElementById(id),cfg); return charts[id]; }
+const bar = (o={}) => ({borderRadius:4,borderSkipped:'start',maxBarThickness:40,...o});
+const K = D.kpi;
+const dayName = d => { const t=new Date(d+'T00:00:00'); return t.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); };
+const stats = (el,arr) => $(el).innerHTML = arr.map(s=>`<div class="stat" style="--c:${s[3]}"><div class="t">${s[0]}</div><div class="p">${s[1]}</div><div class="d">${s[2]}</div></div>`).join('');
+
+/* tabs */
+const drawn = {};
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('active',v.id==='v-'+t.dataset.v));
+  if(!drawn[t.dataset.v]){ drawn[t.dataset.v]=1; (R[t.dataset.v]||(()=>{}))(); }
+  window.scrollTo({top:0,behavior:'smooth'});
+});
+
+/* sortable table */
+function table(el, cols, rows, sortKey, desc=true){
+  let key = sortKey, dsc = desc;
+  function draw(){
+    const rs = key ? [...rows].sort((a,b)=>{ const x=a[key],y=b[key]; return (typeof x==='string'? x.localeCompare(y) : x-y) * (dsc?-1:1); }) : rows;
+    el.innerHTML = '<thead><tr>'+cols.map(c=>`<th class="${c.l?'l':''} ${c.k===key?'sorted':''}" data-k="${c.k}">${c.h}${c.k===key?(dsc?' ▼':' ▲'):''}</th>`).join('')+'</tr></thead><tbody>'+
+      rs.map(r=>'<tr>'+cols.map(c=>`<td class="${c.l?'l':''}">${c.f?c.f(r[c.k],r):r[c.k]}</td>`).join('')+'</tr>').join('')+'</tbody>';
+    if(sortKey!==null) el.querySelectorAll('th').forEach(th=>th.onclick=()=>{ if(key===th.dataset.k) dsc=!dsc; else {key=th.dataset.k; dsc=true;} draw(); });
+  }
+  draw();
+}
+const rateBadge = v => v<19?`<span class="badge b-good">✓ ${v}%</span>`: v<=23?`<span class="badge b-watch">! ${v}%</span>`:`<span class="badge b-alert">▲ ${v}%</span>`;
+const tierCol = t => t==='High'?C.coral:t==='Medium'?C.amber:C.teal;
+
+/* ---------- OVERVIEW ---------- */
+const DY = D.daily.filter(d=>d.n>=1000);   // drop the single Saturday (39 appointments) from the day picker
+const dates = DY.map(d=>d.date);
+const pFrom=$('#pFrom'), pTo=$('#pTo'), slot=$('#slotMin');
+dates.forEach(d=>{ pFrom.add(new Option(dayName(d),d)); pTo.add(new Option(dayName(d),d)); });
+pFrom.value=dates[0]; pTo.value=dates.at(-1);
+document.querySelectorAll('#perSeg button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#perSeg button').forEach(x=>x.classList.toggle('on',x===b));
+  const p=b.dataset.p;
+  pFrom.value = p==='june' ? dates.find(d=>d>='2016-06-01') : p==='may' ? dates.find(d=>d>='2016-05-01') : dates[0];
+  pTo.value = p==='may' ? [...dates].reverse().find(d=>d<'2016-06-01') : dates.at(-1);
+  overview();
+});
+[pFrom,pTo].forEach(s=>s.onchange=()=>{ if(pFrom.value>pTo.value) (s===pFrom?pTo:pFrom).value=s.value; document.querySelectorAll('#perSeg button').forEach(x=>x.classList.remove('on')); overview(); });
+slot.onchange=()=>overview();
+
+function overview(){
+  const sel = D.daily.filter(d=>d.date>=pFrom.value && d.date<=pTo.value);
+  const days = sel.length;   // clinic days, including the one Saturday session
+  const n = sel.reduce((a,d)=>a+d.n,0), k = sel.reduce((a,d)=>a+d.no_shows,0), m=+slot.value;
+  const isAll = sel.length===D.daily.length;
+  $('#perNote').textContent = `${days} clinic day${days>1?'s':''} selected`;
+  const tiles = [
+    ['Appointments',fmt(n),dayName(sel[0].date)+' – '+dayName(sel.at(-1).date),C.blue],
+    ['No-shows',fmt(k),'booked but did not attend',C.coral],
+    ['No-show rate',fmt(k/n*100,1)+'%','1 in '+fmt(n/k,1)+' appointments',C.coral],
+    ['Lost slots per day',fmt(k/days),'average per clinic day',C.coral],
+    ['Patients', isAll?fmt(K.patients):'—', isAll? K.multi_visit_patients_pct+'% booked 2+ times':'shown for full period only',C.blue],
+    ['Same-day bookings', isAll?K.same_day_pct+'%':'—', isAll?'4.6% of these are missed':'shown for full period only',C.teal],
+    ['Median wait to visit', isAll?K.median_lead+' days':'—', isAll?'booking to appointment':'shown for full period only',C.amber],
+    ['Got an SMS reminder', isAll?K.sms_pct+'%':'—', isAll?'of all appointments':'shown for full period only',C.teal]
+  ];
+  $('#kpis').innerHTML = tiles.map(t=>`<div class="kpi" style="--c:${t[3]}"><div class="lab"><span class="ic"></span>${t[0]}</div><div class="val">${t[1]}</div><div class="sub">${t[2]}</div></div>`).join('');
+  const hrs = k*m/60;
+  stats('#capBox',[
+    ['Clinician hours lost',fmt(hrs),`${fmt(k)} slots × ${m} min`,C.coral],
+    ['Clinicians idle per day',fmt(hrs/days/8,1),'full-time (8 h) equivalents',C.coral],
+    ['Patients who could have been seen',fmt(k/days)+'/day','if every empty slot were refilled',C.blue],
+    ['Recoverable with SMS + calls','~'+fmt(Math.round((D.whatif.sms_extend/K.clinic_days)+D.risk.whatif_call.slots_saved_per_day))+'/day','see Insights tab (what-if, not proven)',C.teal]
+  ]);
+  const s2 = sel.filter(d=>d.n>=1000);
+  mk('cDaily',{data:{labels:s2.map(d=>dayName(d.date)),datasets:[
+      {type:'line',label:'No-show %',data:s2.map(d=>d.rate),borderColor:C.coral,borderWidth:2,pointRadius:2.5,tension:.3,yAxisID:'y1'},
+      {type:'bar',label:'Appointments',data:s2.map(d=>d.n),backgroundColor:'rgba(37,99,235,.75)',...bar({maxBarThickness:22}),yAxisID:'y'}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false},ticks:{maxRotation:0,autoSkip:true,maxTicksLimit:10}}),y:axis({beginAtZero:true,position:'left'}),
+      y1:axis({min:0,max:30,position:'right',grid:{display:false},ticks:{callback:v=>v+'%'}})},
+      plugins:{tooltip:{callbacks:{label:c=>c.dataset.type==='line'?' No-show: '+c.raw+'%':' '+fmt(c.raw)+' appointments · '+fmt(s2[c.dataIndex].no_shows)+' missed'}}}}});
+}
+function overviewStatic(){
+  const L=D.lead;
+  mk('cLost',{type:'doughnut',data:{labels:L.map(x=>x.key),datasets:[{data:L.map(x=>x.no_shows),backgroundColor:[C.teal,C.amber,'#e0a458',C.coral,'#b8443a','#8f3b33','#64748b'],borderWidth:2,borderColor:'#fff'}]},
+    options:{maintainAspectRatio:false,cutout:'58%',interaction:{mode:'nearest',intersect:true},plugins:{legend:{display:true,position:'right',labels:{boxWidth:10,font:{size:11}}},
+      tooltip:{callbacks:{label:c=>` ${c.label}: ${fmt(c.raw)} lost slots (${(c.raw/K.no_shows*100).toFixed(1)}%)`}}}}});
+  const W=D.weekday;
+  mk('cWeek',{type:'bar',data:{labels:W.map(x=>x.key),datasets:[{data:W.map(x=>x.rate),backgroundColor:C.blue,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:25})},plugins:{tooltip:{callbacks:{label:c=>` ${c.raw}% no-show · ${fmt(W[c.dataIndex].n)} appointments`}}}}});
+}
+
+/* ---------- OTHER TABS ---------- */
+const R = {};
+R.lead = () => {
+  const L=D.lead, S=D.sms_adjusted, N=D.sms_naive;
+  $('#leadTop').innerHTML = `Same-day visits are almost always kept (<b>${D.lead_same_day_vs_rest.same_day}%</b> no-show). Any visit booked ahead is missed <b>${D.lead_same_day_vs_rest.booked_ahead}%</b> of the time, rising to <b>${L[5].rate}%</b> at 31–60 days. Raw data says SMS makes things worse (${N.sms.rate}% vs ${N.no_sms.rate}%), but SMS only goes to long-wait bookings. Compared within the same lead time, SMS cuts no-shows by <b>${S.weighted_gap} points (${S.relative}% fewer)</b>.`;
+  stats('#leadStats',[
+    ['Same-day no-show',L[0].rate+'%',`${fmt(L[0].n)} appointments (${K.same_day_pct}% of all)`,C.teal],
+    ['31–60 days ahead',L[5].rate+'%',`${fmt(L[5].n)} appointments`,C.coral],
+    ['SMS effect, like for like','−'+S.weighted_gap+' pts',`${S.relative}% fewer no-shows on 3+ day bookings`,C.teal],
+    ['Eligible bookings with no SMS',fmt(S.eligible_no_sms),`${(100-S.sms_coverage).toFixed(1)}% of bookings made 3+ days ahead`,C.amber]
+  ]);
+  mk('cLead',{type:'bar',data:{labels:L.map(x=>x.key),datasets:[{data:L.map(x=>x.rate),backgroundColor:L.map((x,i)=>i===0?C.teal:C.coral),...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:40})},plugins:{tooltip:{callbacks:{label:c=>[` No-show: ${c.raw}%`,` Appointments: ${fmt(L[c.dataIndex].n)}`,` Got SMS: ${L[c.dataIndex].sms}%`]}}}}});
+  mk('cSmsNaive',{type:'bar',data:{labels:['No SMS','SMS sent'],datasets:[{data:[N.no_sms.rate,N.sms.rate],backgroundColor:[C.grey,C.coral],...bar({maxBarThickness:70})}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:35})},plugins:{tooltip:{callbacks:{label:c=>{const o=c.dataIndex?N.sms:N.no_sms; return [` No-show: ${c.raw}%`,` Appointments: ${fmt(o.n)}`,` Avg lead time: ${o.lead} days`];}}}}}});
+  const B=D.sms_by_lead;
+  mk('cSmsFair',{type:'bar',data:{labels:B.map(x=>x.key),datasets:[
+      {label:'No SMS',data:B.map(x=>x.no_sms),backgroundColor:C.coral,...bar()},
+      {label:'SMS sent',data:B.map(x=>x.sms),backgroundColor:C.teal,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:45})},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}% (${fmt(c.datasetIndex?B[c.dataIndex].sms_n:B[c.dataIndex].no_sms_n)} appts)`,footer:it=>' Gap: '+B[it[0].dataIndex].gap+' pts'}}}}});
+  const rows=[...B,{key:'Total',no_sms_n:S.eligible_no_sms,no_sms:S.raw_no_sms,sms_n:S.eligible-S.eligible_no_sms,sms:S.raw_sms,gap:S.weighted_gap,avoidable:S.avoidable}];
+  table($('#smsTbl'),[{k:'key',h:'Lead time',l:1,f:(v)=>v==='Total'?'<b>Total (weighted gap)</b>':v},{k:'no_sms_n',h:'No-SMS bookings',f:v=>fmt(v)},{k:'no_sms',h:'No-show, no SMS',f:v=>v+'%'},
+    {k:'sms_n',h:'SMS bookings',f:v=>fmt(v)},{k:'sms',h:'No-show, SMS',f:v=>v+'%'},{k:'gap',h:'Gap',f:v=>v+' pts'},{k:'avoidable',h:'No-shows avoidable',f:v=>'<b>'+fmt(v)+'</b>'}],rows,null);
+};
+R.patients = () => {
+  const A=D.age, F=D.factors, w=F[0];
+  $('#patTop').innerHTML = `Ages 13–17 miss <b>${A[1].rate}%</b> of appointments vs <b>${A[5].rate}%</b> at 60–74. Welfare-enrolled patients miss <b>${w.yes}%</b> vs ${w.no}%, and the gap holds at every age. Hypertension and diabetes patients look more reliable overall, but within each age band the difference disappears. Gender and alcoholism make no difference.`;
+  mk('cAge',{type:'bar',data:{labels:A.map(x=>x.key),datasets:[{data:A.map(x=>x.rate),backgroundColor:A.map(x=>x.rate>=24?C.coral:C.blue),...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:30})},plugins:{tooltip:{callbacks:{label:c=>` ${c.raw}% no-show · ${fmt(A[c.dataIndex].n)} appointments`}}}}});
+  mk('cFactors',{type:'bar',data:{labels:F.map(x=>x.factor.replace(' (Bolsa Família)','')),datasets:[
+      {label:'With',data:F.map(x=>x.yes),backgroundColor:C.blue,...bar()},{label:'Without',data:F.map(x=>x.no),backgroundColor:C.lite,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:30})},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}%`,footer:it=>' '+fmt(F[it[0].dataIndex].yes_n)+' appointments with the flag'}}}}});
+  const H=D.chronic_by_age;
+  mk('cChronic',{type:'bar',data:{labels:H.map(x=>x.key),datasets:[{label:'Chronic',data:H.map(x=>x.chronic),backgroundColor:C.amber,...bar()},{label:'Neither',data:H.map(x=>x.other),backgroundColor:C.grey,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:30})},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}%`}}}}});
+  const W=D.welfare_by_age;
+  mk('cWelfare',{type:'bar',data:{labels:W.map(x=>x.key),datasets:[{label:'Welfare',data:W.map(x=>x.welfare),backgroundColor:C.coral,...bar()},{label:'Not enrolled',data:W.map(x=>x.other),backgroundColor:C.grey,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:30})},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}%`}}}}});
+};
+R.neigh = () => {
+  const NB=D.neighbourhoods, S=D.neigh_summary, top=NB.filter(x=>x.n>=500).slice(0,15);
+  const big=[...NB].sort((a,b)=>b.no_shows-a.no_shows)[0], ita=NB.find(x=>x.name==='Itararé');
+  $('#nbTop').innerHTML = `Across ${S.count_500} neighbourhoods with 500+ appointments, the no-show rate runs from <b>${S.min}%</b> to <b>${S.max}%</b>. ${ita.name} stands out on both rate (<b>${ita.rate}%</b>) and volume (${fmt(ita.no_shows)} lost slots). ${big.name} loses the most slots (${fmt(big.no_shows)}) because it is the largest. Rates are barely linked to average lead time (correlation ${S.corr_rate_lead}), so local access factors play a part.`;
+  mk('cNeigh',{type:'bar',data:{labels:top.map(x=>x.name),datasets:[
+      {data:top.map(x=>x.rate),backgroundColor:top.map(x=>x.rate>23?C.coral:C.amber),...bar()},
+      {type:'line',data:top.map(()=>K.rate),borderColor:C.navy,borderDash:[5,4],borderWidth:1.5,pointRadius:0}]},
+    options:{maintainAspectRatio:false,scales:{x:axis({grid:{display:false},ticks:{maxRotation:45,minRotation:30}}),y:pctAxis({max:32})},
+      plugins:{tooltip:{filter:i=>i.datasetIndex===0,callbacks:{label:c=>{const x=top[c.dataIndex];return [` No-show: ${x.rate}% (city ${K.rate}%)`,` Appointments: ${fmt(x.n)}`,` Lost slots: ${fmt(x.no_shows)}`,` Welfare enrolled: ${x.welfare}%`];}}}}}});
+  const cols=[{k:'name',h:'Neighbourhood',l:1},{k:'n',h:'Appointments',f:v=>fmt(v)},{k:'no_shows',h:'Lost slots',f:v=>fmt(v)},{k:'rate',h:'No-show',f:rateBadge},
+    {k:'lead',h:'Avg lead days',f:v=>v.toFixed(1)},{k:'sms',h:'SMS %',f:v=>v+'%'},{k:'welfare',h:'Welfare %',f:v=>v+'%'},{k:'age',h:'Avg age',f:v=>v.toFixed(0)}];
+  const draw = min => { const rows=NB.filter(x=>x.n>=min); $('#nbNote').textContent=rows.length+' neighbourhoods'; table($('#nbTbl'),cols,rows,'rate'); };
+  document.querySelectorAll('#nbSeg button').forEach(b=>b.onclick=()=>{ document.querySelectorAll('#nbSeg button').forEach(x=>x.classList.toggle('on',x===b)); draw(+b.dataset.n); });
+  draw(500);
+};
+R.risk = () => {
+  const H=D.history, Cn=D.concentration, RK=D.risk, T=RK.tiers, hi=T[2], lo=T[0];
+  $('#riskTop').innerHTML = `<b>${fmt(Cn[2].patients)} patients (${Cn[2].patients_pct}%)</b> missed 2 or more appointments and caused <b>${Cn[2].no_shows_pct}%</b> of all no-shows. Patients who missed before miss ${H[2].rate}% of later visits vs ${H[1].rate}% for those who attended. A points score on 4 facts known at booking puts <b>${hi.no_show_share}%</b> of no-shows in the riskiest <b>${hi.share}%</b> of bookings, tested on weeks it had not seen.`;
+  stats('#riskStats',[
+    ['Repeat no-showers',Cn[2].patients_pct+'% of patients',`cause ${Cn[2].no_shows_pct}% of no-shows`,C.coral],
+    ['After a previous miss',H[2].rate+'%',`vs ${H[1].rate}% after attending`,C.amber],
+    ['High-risk tier (test weeks)',hi.rate+'% miss',`${hi.share}% of bookings · ${hi.no_show_share}% of no-shows`,C.coral],
+    ['Score accuracy (AUC)',RK.auc_test.toFixed(2),`test weeks · ${RK.auc_train.toFixed(2)} on training weeks`,C.blue]
+  ]);
+  mk('cHist',{type:'bar',data:{labels:H.map(x=>x.key),datasets:[{data:H.map(x=>x.rate),backgroundColor:[C.blue,C.teal,C.coral],...bar({maxBarThickness:60})}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:30})},plugins:{tooltip:{callbacks:{label:c=>` ${c.raw}% no-show · ${fmt(H[c.dataIndex].n)} appointments`}}}}});
+  mk('cConc',{type:'bar',data:{labels:Cn.map(x=>x.key+' missed'),datasets:[{label:'% of patients',data:Cn.map(x=>x.patients_pct),backgroundColor:C.grey,...bar()},{label:'% of no-shows',data:Cn.map(x=>x.no_shows_pct),backgroundColor:C.coral,...bar()}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:80})},plugins:{tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${c.raw}%`}}}}});
+  mk('cTier',{type:'bar',data:{labels:T.map(x=>x.tier+(x.tier==='Low'?' (≤14 pts)':x.tier==='High'?' (25+ pts)':' (15–24)')),datasets:[{data:T.map(x=>x.rate),backgroundColor:T.map(x=>tierCol(x.tier)),...bar({maxBarThickness:70})}]},
+    options:{maintainAspectRatio:false,scales:{x:noGrid(),y:pctAxis({max:40})},plugins:{tooltip:{callbacks:{label:c=>{const x=T[c.dataIndex];return [` No-show: ${x.rate}%`,` Share of bookings: ${x.share}%`,` Share of no-shows: ${x.no_show_share}%`];}}}}}});
+  const P=RK.points, groups=[...new Set(P.map(p=>p.factor))];
+  $('#calc').innerHTML = groups.map((g,i)=>`<div style="margin:0 0 10px"><div class="lbl" style="font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin-bottom:5px">${g}</div><span class="seg" data-g="${i}">`+
+    P.filter(p=>p.factor===g).map((p,j)=>`<button data-pts="${p.points}" class="${j===(g==='Booking lead time'?3:0)?'on':''}" style="margin:0 4px 4px 0">${p.level}</button>`).join('')+'</span></div>').join('')+
+    '<div id="calcOut" class="stat" style="margin-top:8px"></div>';
+  const byPts = RK.by_points;
+  const upd = () => {
+    const pts=[...document.querySelectorAll('#calc .seg button.on')].reduce((a,b)=>a+ +b.dataset.pts,0);
+    const t = pts>=RK.cut_high?'High':pts>RK.cut_low?'Medium':'Low', tt=T.find(x=>x.tier===t);
+    const near = byPts.reduce((a,b)=>Math.abs(b.pts-pts)<Math.abs(a.pts-pts)?b:a);
+    const act = t==='High'?'Phone 1–2 days before; offer to confirm, rebook or cancel.':t==='Medium'?'SMS reminder 2–3 days before and again the day before.':'Standard booking; no extra contact needed.';
+    $('#calcOut').style.setProperty('--c',tierCol(t));
+    $('#calcOut').innerHTML = `<div class="t">Score</div><div class="p">${pts} points · ${t} risk</div><div class="d">Tier no-show rate on test weeks: <b>${tt.rate}%</b>. Bookings scoring about ${near.pts} points: ${near.rate}% missed.<br><b>Action:</b> ${act}</div>`;
+  };
+  document.querySelectorAll('#calc .seg button').forEach(b=>b.onclick=()=>{ b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); upd(); });
+  upd();
+  table($('#ptsTbl'),[{k:'factor',h:'Factor',l:1},{k:'level',h:'Level',l:1},{k:'points',h:'Points',f:v=>v>0?'+'+v:v}],P,null);
+};
+R.insights = () => {
+  const S=D.sms_adjusted, RK=D.risk, hi=RK.tiers[2], Cn=D.concentration, W=D.whatif;
+  $('#exec').innerHTML = `One in five booked appointments is a no-show: <b>${fmt(K.no_shows)} lost slots in 6 weeks</b>, about <b>${fmt(K.no_shows_per_day)} per clinic day</b> (~${fmt(K.hours_lost)} clinician hours at 15 min a slot). The main driver is booking lead time. SMS reminders cut no-shows by about ${S.relative}% like for like, yet ${(100-S.sms_coverage).toFixed(0)}% of eligible bookings got none. A simple score finds ${hi.no_show_share}% of no-shows in ${hi.share}% of bookings. Closing the SMS gap and calling high-risk patients could win back roughly <b>${fmt(Math.round(W.sms_extend/K.clinic_days+RK.whatif_call.slots_saved_per_day))} slots a day</b>.`;
+  const ins = [
+    ['Booking lead time is the strongest driver','Lead time',C.coral,`Same-day visits: ${D.lead[0].rate}% no-show. 1–2 days ahead: ${D.lead[1].rate}%. 31–60 days: ${D.lead[5].rate}%. Same-day bookings are 35% of appointments but only 8% of lost slots.`],
+    ['SMS works, but 41% of eligible bookings miss out','SMS',C.teal,`Raw data shows the opposite (Simpson's paradox). Within each lead-time band SMS lowers the rate by 2.8 to 8.4 points, ${S.weighted_gap} points weighted. Reminding the ${fmt(S.eligible_no_sms)} bookings with no SMS could avoid about <b>${fmt(S.avoidable)} no-shows</b> in 6 weeks. Bookings made 1–2 days ahead get no reminder at all and lose ${fmt(W.short_lead_lost)} slots.`],
+    ['Teenagers and young adults miss most; chronic illness is an age effect','Patients',C.blue,`13–17: ${D.age[1].rate}%, 18–29: ${D.age[2].rate}%, 60–74: ${D.age[5].rate}%. Hypertension and diabetes patients look more reliable only because they are older.`],
+    ['Welfare-enrolled families face access barriers','Equity',C.amber,`Bolsa Família patients miss ${D.factors[0].yes}% vs ${D.factors[0].no}%, higher at every age. Reminders alone may not fix transport, work-hour or childcare barriers.`],
+    ['A few patients repeat the behaviour','Patients',C.coral,`${Cn[2].patients_pct}% of patients cause ${Cn[2].no_shows_pct}% of no-shows. A previous miss raises the next no-show rate from ${D.history[1].rate}% to ${D.history[2].rate}%.`],
+    ['The risk score is simple and stable','Risk score',C.blue,`Four factors, points that staff can add up. AUC ${RK.auc_test} on unseen weeks. High tier: ${hi.rate}% no-show, Low tier: ${RK.tiers[0].rate}%.`]
+  ];
+  $('#insList').innerHTML = ins.map(i=>`<div class="ins" style="--c:${i[2]}"><h4><span class="tag">${i[1]}</span>${i[0]}</h4><p>${i[3]}</p></div>`).join('');
+  const recs=[
+    {n:1,a:'<b>Close the SMS gap</b>: SMS every booking made 3+ days ahead; add a day-before reminder for 1–2 day bookings; verify mobile numbers at booking',o:'Patient Communications',k:'SMS coverage 59% → 95%; no-show on 3+ day bookings 29.7% → 27%'},
+    {n:2,a:'<b>Call the High-risk tier</b> 1–2 days before; offer to confirm, rebook or cancel; release slots to the waiting list',o:'Front Desk',k:`High-tier no-show ${hi.rate}% → 27% (~${RK.whatif_call.slots_saved_per_day} slots/day if calls prevent 20%, assumption)`},
+    {n:3,a:'<b>Shorten the wait</b>: more same-day / next-day capacity; avoid routine bookings more than 2 weeks out',o:'Clinic Operations',k:'Bookings 15+ days ahead 25% → 15%'},
+    {n:4,a:'<b>Smart overbooking</b> of a few High-tier slots per session, capped below expected no-shows',o:'Clinic Operations',k:'Utilisation up; patients waiting 30+ min under 5%'},
+    {n:5,a:'<b>Community outreach</b> in Santos Dumont, Itararé, Jesus de Nazareth and for welfare-enrolled families',o:'Public Health',k:'Rate in those areas down 3 pts in 6 months'},
+    {n:6,a:'<b>Repeat no-shower follow-up</b>: care-team call after a second miss',o:'Care Teams',k:`Patients with 2+ no-shows ${Cn[2].patients_pct}% → 3.5%`}];
+  table($('#recTbl'),[{k:'n',h:'#',l:1},{k:'a',h:'Action',l:1},{k:'o',h:'Owner',l:1},{k:'k',h:'KPI and target',l:1}],recs,null);
+  $('#recTbl').querySelectorAll('td').forEach(td=>td.style.whiteSpace='normal');
+};
+R.method = () => {
+  const q=D.dq;
+  $('#dqList').innerHTML = [
+    `${fmt(q.rows_raw)} raw rows, no missing values, no duplicate appointment IDs.`,
+    `Removed ${q.negative_lead_rows} bookings dated after the visit and ${q.negative_age_rows} row with age −1. Result: <b>${fmt(q.rows_clean)}</b> appointments, ${fmt(K.patients)} patients.`,
+    `Kept ${fmt(q.age_zero)} babies under 1 (age 0) and ${q.age_over_100} patients over 100.`,
+    `Patient IDs are 15-digit numbers stored as floats (${q.patient_id_scientific_notation} in scientific notation): read as text to avoid rounding.`,
+    `${fmt(q.same_patient_same_day_extra)} extra rows where a patient had several appointments the same day: kept; history counts earlier days only.`,
+    `${q.saturday_appts} appointments on one Saturday: kept, left out of the weekday chart. No data for 23, 26 and 27 May (26 May was a public holiday).`,
+    `The source column "No-show" means absent when "Yes". Column typos (Hipertension, Handcap) fixed.`].map(x=>'<li>'+x+'</li>').join('');
+  $('#ccN').textContent = D.crosscheck.length;
+  table($('#ccTbl'),[{k:'check',h:'Check',l:1},{k:'sql',h:'SQL',f:v=>fmt(v,Number.isInteger(v)?0:2)},{k:'python',h:'Python',f:v=>fmt(v,Number.isInteger(v)?0:2)},{k:'match',h:'Match',f:v=>v?'<span class="badge b-good">✓ match</span>':'<span class="badge b-alert">✗</span>'}],D.crosscheck,null);
+};
+
+overview(); overviewStatic();
+</script>
+</body>
+</html>
